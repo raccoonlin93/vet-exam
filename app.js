@@ -10,7 +10,7 @@ const BOOK={path:['Pathologic Basis of Veterinary Disease','Zachary 編，第 7 
   pharm:['Handbook of Veterinary Pharmacology','Hsu 編，2008','章次依這本書的目錄，章內細項為自行整理；毒理、維生素與礦物質兩章是原書目錄沒有的。'],
   lab:['獸醫實驗診斷學提要','修增第六版','章、節、項都依這本書的目錄。'],med:['','','沒有指定課本，章節依一般普通疾病學教科書的架構整理。'],inf:['','','沒有指定課本，章節依一般傳染病學教科書的架構整理。'],ph:['','','沒有指定課本，章節依一般公共衛生學教科書的架構整理。']};
 const OVV={path:2,pharm:2,lab:3};
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('vet:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('vet:'+k,JSON.stringify(v))}catch{}}};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('vet:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('vet:'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('vet:'+k)}catch{}}};
 // 題目與單元的關聯層級；M 是舊標記的「提及」（只出現在其他選項），還沒分級
 const LV=[['P','核心','不懂這個單元就答不出來'],['S','次要','題目確實涉及，但主要考的是別的內容'],['D','鑑別','要和它比較才能排除'],['C','病例背景','只是病例或計算題的情境，換成別的疾病解法也一樣'],['O','僅選項','只出現在選項，不構成考點'],['M','提及','舊標記：只出現在其他選項，還沒逐題分級']];
 const LN=Object.fromEntries(LV.map(x=>[x[0],x[1]])),LW=Object.fromEntries(LV.map(x=>[x[0],x[2]])),ALL='PSDCOM';
@@ -26,7 +26,7 @@ const day=864e5,ago=t=>{const a=new Date(t).setHours(0,0,0,0),b=new Date().setHo
 const phone=matchMedia('(max-width:720px)'),calm=matchMedia('(prefers-reduced-motion:reduce)');
 
 /* 線條圖示：取自 Tabler Icons（MIT 授權） */
-const IC={"chart":"M3 13a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-6M15 9a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-10M9 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-14M4 20h14","paper":"M14 3v4a1 1 0 0 0 1 1h4M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2M9 9l1 0M9 13l6 0M9 17l6 0","note":"M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-11a1 1 0 0 1-1-1v-14a1 1 0 0 1 1-1m3 0v18M13 8l2 0M13 12l2 0","diff":"M11 16h10M11 16l4 4M11 16l4-4M13 8h-10M13 8l-4 4M13 8l-4-4","info":"M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 9h.01M11 12h1v4h1","cal":"M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-12M16 3v4M8 3v4M4 11h16","dots":"M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0","search":"M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M21 21l-6-6","adj":"M12 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 6l8 0M16 6l4 0M6 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 12l2 0M10 12l10 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 18l11 0M19 18l1 0","x":"M18 6l-12 12M6 6l12 12","check":"M5 12l5 5l10-10","down":"M6 9l6 6l6-6","right":"M9 6l6 6l-6 6","mark":"M18 7v14l-6-4l-6 4v-14a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4","pen":"M4 20h4l10.5-10.5a2.828 2.828 0 1 0-4-4l-10.5 10.5v4M13.5 6.5l4 4","tag":"M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592-5.592a2.41 2.41 0 0 0 0-3.408l-7.71-7.71a2 2 0 0 0-1.414-.586h-5.172a3 3 0 0 0-3 3","bulb":"M3 12h1m8-9v1m8 8h1m-15.4-6.4l.7 .7m12.1-.7l-.7 .7M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0-1 3a2 2 0 0 1-4 0a3.5 3.5 0 0 0-1-3M9.7 17l4.6 0","redo":"M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4","rep":"M4 12v-3a3 3 0 0 1 3-3h13m-3-3l3 3l-3 3M20 12v3a3 3 0 0 1-3 3h-13m3 3l-3-3l3-3","wrong":"M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 10l4 4m0-4l-4 4","ey":"M10 12a2 2 0 1 0 4 0a2 2 0 0 0-4 0M21 12c-2.4 4-5.4 6-9 6c-3.6 0-6.6-2-9-6c2.4-4 5.4-6 9-6c3.6 0 6.6 2 9 6","home":"M5 12l-2 0l9-9l9 9l-2 0M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6","toc":"M9 6h11M12 12h8M15 18h5M5 6v.01M8 12v.01M11 18v.01","top":"M11 6h9M11 12h9M12 18h8M4 16a2 2 0 1 1 4 0c0 .591-.5 1-1 1.5l-3 2.5h4M6 10v-6l-2 2","dis":"M6 4h-1a2 2 0 0 0-2 2v3.5a5.5 5.5 0 0 0 11 0v-3.5a2 2 0 0 0-2-2h-1M8 15a6 6 0 1 0 12 0v-3M11 3v2M6 3v2M18 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0","aa":"M3 7v-2h13v2M10 5v14M12 19h-4M15 13v-1h6v1M18 12v7M17 19h2","more":"M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 19a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0","hist":"M12 7v5l3 3M13 20.94a9 9 0 1 0-4.087-.49M4 21h5v-5","flag":"M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1-7 0a5 5 0 0 0-7 0v-9M5 21v-7","pane":"M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2l0-12M9 4l0 16","copy":"M7 9.667a2.667 2.667 0 0 1 2.667-2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1-2.667 2.667h-8.666a2.667 2.667 0 0 1-2.667-2.667l0-8.666M4.012 16.737a2.005 2.005 0 0 1-1.012-1.737v-10c0-1.1 .9-2 2-2h10c.75 0 1.158 .385 1.5 1","stem":"M4 6l16 0M4 12l10 0M4 18l14 0","prac":"M4 20h4l10.5-10.5a2.828 2.828 0 1 0-4-4l-10.5 10.5v4M13.5 6.5l4 4M15 19l2 2l4-4","back":"M15 6l-6 6l6 6","img":"M15 8h.01M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-12a3 3 0 0 1-3-3v-12M3 16l5-5c.928-.893 2.072-.893 3 0l5 5M14 14l1-1c.928-.893 2.072-.893 3 0l3 3","eyeo":"M10.585 10.587a2 2 0 0 0 2.829 2.828M16.681 16.673a8.717 8.717 0 0 1-4.681 1.327c-3.6 0-6.6-2-9-6c1.272-2.12 2.712-3.678 4.32-4.674m2.86-1.146a9.055 9.055 0 0 1 1.82-.18c3.6 0 6.6 2 9 6c-.666 1.11-1.379 2.067-2.138 2.87M3 3l18 18","up":"M6 15l6-6l6 6","plus":"M12 5l0 14M5 12l14 0","sort":"M3 9l4-4l4 4m-4-4v14M21 15l-4 4l-4-4m4 4v-14","zin":"M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M7 10l6 0M10 7l0 6M21 21l-6-6","au":"M12 5l0 14M18 11l-6-6M6 11l6-6","ad":"M12 5l0 14M18 13l-6 6M6 13l6 6"};
+const IC={"user":"M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2","chart":"M3 13a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-6M15 9a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-10M9 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-14M4 20h14","paper":"M14 3v4a1 1 0 0 0 1 1h4M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2M9 9l1 0M9 13l6 0M9 17l6 0","note":"M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-11a1 1 0 0 1-1-1v-14a1 1 0 0 1 1-1m3 0v18M13 8l2 0M13 12l2 0","diff":"M11 16h10M11 16l4 4M11 16l4-4M13 8h-10M13 8l-4 4M13 8l-4-4","info":"M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 9h.01M11 12h1v4h1","cal":"M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-12M16 3v4M8 3v4M4 11h16","dots":"M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0","search":"M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M21 21l-6-6","adj":"M12 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 6l8 0M16 6l4 0M6 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 12l2 0M10 12l10 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 18l11 0M19 18l1 0","x":"M18 6l-12 12M6 6l12 12","check":"M5 12l5 5l10-10","down":"M6 9l6 6l6-6","right":"M9 6l6 6l-6 6","mark":"M18 7v14l-6-4l-6 4v-14a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4","pen":"M4 20h4l10.5-10.5a2.828 2.828 0 1 0-4-4l-10.5 10.5v4M13.5 6.5l4 4","tag":"M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592-5.592a2.41 2.41 0 0 0 0-3.408l-7.71-7.71a2 2 0 0 0-1.414-.586h-5.172a3 3 0 0 0-3 3","bulb":"M3 12h1m8-9v1m8 8h1m-15.4-6.4l.7 .7m12.1-.7l-.7 .7M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0-1 3a2 2 0 0 1-4 0a3.5 3.5 0 0 0-1-3M9.7 17l4.6 0","redo":"M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4","rep":"M4 12v-3a3 3 0 0 1 3-3h13m-3-3l3 3l-3 3M20 12v3a3 3 0 0 1-3 3h-13m3 3l-3-3l3-3","wrong":"M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 10l4 4m0-4l-4 4","ey":"M10 12a2 2 0 1 0 4 0a2 2 0 0 0-4 0M21 12c-2.4 4-5.4 6-9 6c-3.6 0-6.6-2-9-6c2.4-4 5.4-6 9-6c3.6 0 6.6 2 9 6","home":"M5 12l-2 0l9-9l9 9l-2 0M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6","toc":"M9 6h11M12 12h8M15 18h5M5 6v.01M8 12v.01M11 18v.01","top":"M11 6h9M11 12h9M12 18h8M4 16a2 2 0 1 1 4 0c0 .591-.5 1-1 1.5l-3 2.5h4M6 10v-6l-2 2","dis":"M6 4h-1a2 2 0 0 0-2 2v3.5a5.5 5.5 0 0 0 11 0v-3.5a2 2 0 0 0-2-2h-1M8 15a6 6 0 1 0 12 0v-3M11 3v2M6 3v2M18 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0","aa":"M3 7v-2h13v2M10 5v14M12 19h-4M15 13v-1h6v1M18 12v7M17 19h2","more":"M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 19a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0","hist":"M12 7v5l3 3M13 20.94a9 9 0 1 0-4.087-.49M4 21h5v-5","flag":"M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1-7 0a5 5 0 0 0-7 0v-9M5 21v-7","pane":"M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2l0-12M9 4l0 16","copy":"M7 9.667a2.667 2.667 0 0 1 2.667-2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1-2.667 2.667h-8.666a2.667 2.667 0 0 1-2.667-2.667l0-8.666M4.012 16.737a2.005 2.005 0 0 1-1.012-1.737v-10c0-1.1 .9-2 2-2h10c.75 0 1.158 .385 1.5 1","stem":"M4 6l16 0M4 12l10 0M4 18l14 0","prac":"M4 20h4l10.5-10.5a2.828 2.828 0 1 0-4-4l-10.5 10.5v4M13.5 6.5l4 4M15 19l2 2l4-4","back":"M15 6l-6 6l6 6","img":"M15 8h.01M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-12a3 3 0 0 1-3-3v-12M3 16l5-5c.928-.893 2.072-.893 3 0l5 5M14 14l1-1c.928-.893 2.072-.893 3 0l3 3","eyeo":"M10.585 10.587a2 2 0 0 0 2.829 2.828M16.681 16.673a8.717 8.717 0 0 1-4.681 1.327c-3.6 0-6.6-2-9-6c1.272-2.12 2.712-3.678 4.32-4.674m2.86-1.146a9.055 9.055 0 0 1 1.82-.18c3.6 0 6.6 2 9 6c-.666 1.11-1.379 2.067-2.138 2.87M3 3l18 18","up":"M6 15l6-6l6 6","plus":"M12 5l0 14M5 12l14 0","sort":"M3 9l4-4l4 4m-4-4v14M21 15l-4 4l-4-4m4 4v-14","zin":"M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M7 10l6 0M10 7l0 6M21 21l-6-6","au":"M12 5l0 14M18 11l-6-6M6 11l6-6","ad":"M12 5l0 14M18 13l-6 6M6 13l6 6"};
 const ic=(n,c='')=>`<svg class="i${c&&' '+c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 /* ───────── 反向題的關鍵否定詞 ─────────
    只處理標為反向題的題目，挑出真正決定作答方向的那個詞：先看問詞（何者、何種…）後面的第一個，
@@ -72,68 +72,106 @@ function loadText(s){return textP[s]??=load('q-'+s).then(a=>{for(const q of a)TX
 const allText=()=>Promise.all(SUB.map(s=>loadText(s[0])));
 const hasText=a=>a.every(s=>textDone[s]);
 
-/* ───────── 個人紀錄（db；不可用時存在本機） ─────────
-   cloud：local＝存這台裝置；wait＝等雲端第一次回應；ok＝已同步；off＝連線中斷
-   雲端回應前的變更先放 pend（同時寫進本機），回應後才合併，避免整份覆蓋舊紀錄。
-   ans 作答、mk 收藏與筆記、ex 解析：以考卷分組；un 單元與章節的收藏、筆記、熟悉度；rd 最近閱讀與未完成的練習。 */
-const P={ans:{},mk:{},ex:{},un:{},rd:{},ov:{}},KS=['ans','mk','ex','un','rd'];let db=null,uid=null,ready=false,cloud='local';
+/* ───────── 個人紀錄（沒登入存在這台裝置；登入後存到雲端，見 cloud.js） ─────────
+   cloud：local＝沒登入；wait＝已登入、等雲端第一次回應；ok＝已同步；off＝連不上
+   登入後的變更先放 pend（同時寫進本機，依帳號分開），雲端收到才刪掉，斷線也不會掉紀錄。
+   ans 作答、mk 收藏與筆記、ex 解析：以考卷分組；un 單元與章節的收藏、筆記、熟悉度；rd 最近閱讀與未完成的練習；ov 自己改過的分類。 */
+const P={ans:{},mk:{},ex:{},un:{},rd:{},ov:{}},KS=['ans','mk','ex','un','rd'];let api=null,me=store.get('me',null),uid=me?.id||null,ready=false,cloud='local';
 const paper=i=>i.slice(0,i.lastIndexOf('-')),num=i=>String(+i.slice(i.lastIndexOf('-')+1));
 const get=(k,i)=>P[k][paper(i)]?.[num(i)];
 const ts=(k,v)=>(k==='ans'?v?.t:v?.at)||0;
-let pend=store.get('pend',{}),exists={};const busy={},tm={};
-const keep=k=>store.set('p:'+k,P[k]);
+let pend={};const busy={},tm={};
+const keep=k=>store.set('p:'+k,P[k]),keepPend=()=>{if(uid)store.set('pend:'+uid,pend)};
 function putB(k,p,n,v){
   (P[k][p]??={})[n]=v;
   if(cloud==='local'){keep(k);return}
-  const id=k+'~'+p;(pend[id]??={})[n]=v;store.set('pend',pend);later(id,k==='rd'?4000:600);
+  const id=k+'~'+p;(pend[id]??={})[n]=v;keepPend();later(id,k==='rd'?4000:600);
 }
 const put=(k,i,v)=>putB(k,paper(i),num(i),v);
 const later=(id,ms)=>{clearTimeout(tm[id]);tm[id]=setTimeout(()=>flush(id),ms)};
+const LATE='雲端目前連不上，紀錄先存在這台裝置，連上後會自動補存。';
 async function flush(id){
   if(cloud!=='ok'||busy[id]||!pend[id])return;busy[id]=true;
-  const sent={...pend[id]},ref=db.doc('data/users/'+uid+'/'+id);let wait=0;
+  const sent={...pend[id]};let wait=0;
   try{
-    if(exists[id])await ref.update(sent);else{await ref.set(sent);exists[id]=true}
+    await api.save(uid,id,sent);
     const d=pend[id];for(const n in sent)if(d[n]===sent[n])delete d[n];if(!Object.keys(d).length)delete pend[id];
-    store.set('pend',pend);say('')
-  }catch(e){
-    if(e?.code==='invalid_argument'){if(exists[id])exists[id]=false;else goLocal('這個帳號不能把紀錄存到雲端，改存在這台裝置。')}
-    else if(e?.code==='quota_exceeded')say('雲端空間已滿，新的紀錄只留在這台裝置。'),wait=60000;
-    else if(e?.code==='revoked'){cloud='off';say('雲端紀錄連線中斷，重新開啟頁面後會恢復。')}
-    else say('紀錄暫時存不進去，會自動再試。'),wait=6000;
-  }
+    keepPend();say('');
+  }catch(e){say(e?.code==='resource-exhausted'?'網站今天的雲端額度用完了，紀錄先存在這台裝置，之後會自動補存。':LATE);wait=e?.code==='resource-exhausted'?6e5:3e4}
   busy[id]=false;if(pend[id])later(id,wait||300);
 }
-function goLocal(t){cloud='local';for(const k of KS)keep(k);pend={};store.set('pend',pend);say(t)}
 let sayMsg='';function say(t){if(t===sayMsg)return;sayMsg=t;const m=$('#msg');m.textContent=t;m.hidden=!t}
-async function connect(){
+// 本機紀錄：沒登入時存的、登入後還沒送出的、上次從雲端帶回來的
+function readLocal(){
   for(const k of[...KS,'ov'])P[k]=store.get('p:'+k,{});
-  for(const[id,d]of Object.entries(pend)){const[k,p]=id.split('~');if(P[k])P[k][p]={...P[k][p],...d}}
-  ready=true;
-  if(!window.claude?.use)return;
-  const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]).catch(()=>[null,null]);
-  const id=await u?.id?.().catch(()=>null);
-  if(!d||!id){softRefresh();return}
-  db=d;uid=id;cloud='wait';
-  // 沒有雲端時留在本機的紀錄，逐題併入待上傳
-  const old={};for(const k of KS)old[k]=store.get('p:'+k,{});
-  const t=setTimeout(()=>{if(cloud==='wait')say('雲端紀錄尚未回應，作答會先存在這台裝置。')},10000);
-  db.collection('data/users/'+uid).onSnapshot(s=>{
-    const fresh=!s.metadata.fromCache;if(fresh)exists={};
-    const got={};for(const c of s.docs){const[k,p]=c.id.split('~');if(!P[k]||!p)continue;exists[c.id]=true;got[c.id]=c.data()}
+  if(!uid)return;
+  pend=store.get('pend:'+uid,{});
+  for(const[id,o]of Object.entries(store.get('c:'+uid+':rec',{}).d||{})){const[k,p]=id.split('~');if(P[k])P[k][p]={...o,...P[k][p]}}
+  for(const[id,o]of Object.entries(pend)){const[k,p]=id.split('~');if(P[k])P[k][p]={...P[k][p],...o}}
+  P.ov={...store.get('c:'+uid+':ov',{}).d,...P.ov};
+}
+const loadCloud=()=>import('./cloud.js').then(m=>api=m);
+async function connect(){
+  readLocal();ready=true;acctMark();
+  if(!me)return;
+  cloud='wait';
+  const t=setTimeout(()=>{if(cloud==='wait')say(LATE)},10000);
+  let u;try{await loadCloud();u=await api.current()}catch{clearTimeout(t);cloud='off';say(LATE);return}
+  clearTimeout(t);
+  if(u?.id===uid)attach();
+  // 登入過期：雲端的副本不留在畫面上，還沒送出的留著，等同一個帳號再登入時補存
+  else{store.del('me');me=null;uid=null;pend={};cloud='local';readLocal();acctMark();applyIf();say('登入已過期，請重新登入，之後的紀錄先存在這台裝置。');softRefresh()}
+}
+const applyIf=()=>{if(IDX.length)applyOv()};
+// 開始和雲端同步。沒登入時留在這台裝置的紀錄，逐題併進帳號，同一題以較新的為準
+function attach(){
+  cloud='wait';const old={};for(const k of KS)old[k]=store.get('p:'+k,{});
+  const t=setTimeout(()=>{if(cloud==='wait')say(LATE)},10000);
+  const fail=e=>{clearTimeout(t);console.error(e);cloud='off';say('雲端紀錄目前連不上，紀錄先存在這台裝置，重新開啟頁面後會再試。');softRefresh()};
+  api.watch(uid,'rec',(got,fresh)=>{
     if(fresh&&cloud==='wait'){
       for(const k of KS)for(const[p,o]of Object.entries(old[k]))for(const[n,v]of Object.entries(o)){const id=k+'~'+p;if(v&&ts(k,v)>=ts(k,got[id]?.[n])&&JSON.stringify(v)!==JSON.stringify(got[id]?.[n]))(pend[id]??={})[n]??=v}
-      store.set('pend',pend);for(const k of KS)store.set('p:'+k,{});
+      keepPend();for(const k of KS)store.del('p:'+k);
       clearTimeout(t);cloud='ok';say('');
     }
-    for(const[id,o]of Object.entries(got)){const[k,p]=id.split('~');P[k][p]=cloud==='ok'?{...o,...pend[id]}:{...o,...P[k][p]}}
+    for(const[id,o]of Object.entries(got)){const[k,p]=id.split('~');if(P[k]&&p)P[k][p]=cloud==='ok'?{...o,...pend[id]}:{...o,...P[k][p]}}
     if(cloud==='ok')for(const id in pend)if(!busy[id])later(id,300);
     softRefresh();
-  },e=>{clearTimeout(t);if(cloud==='wait')goLocal('雲端紀錄目前無法使用，改存在這台裝置。');else{cloud='off';say('雲端紀錄連線中斷，重新開啟頁面後會恢復。')}});
-  db.collection('overrides').onSnapshot(s=>{
-    let ch=false;for(const c of s.docs){const v=c.data();if(!P.ov[c.id]||(v.at||0)>(P.ov[c.id].at||0)){P.ov[c.id]=v;ch=true}}
-    if(!s.metadata.fromCache){const has=Object.fromEntries(s.docs.map(c=>[c.id,c.data().at||0])),loc=store.get('p:ov',{});for(const[i,v]of Object.entries(loc))if((v.at||0)>(has[i]??-1))sendOv(i,v)}
-    if(ch){applyOv();softRefresh()}},()=>{});
+  },fail);
+  api.watch(uid,'ov',(got,fresh)=>{
+    let ch=false;for(const[i,v]of Object.entries(got))if(!P.ov[i]||(v.at||0)>(P.ov[i].at||0)){P.ov[i]=v;ch=true}
+    if(fresh)for(const[i,v]of Object.entries(store.get('p:ov',{})))if((v.at||0)>(got[i]?.at??-1))sendOv(i,v);
+    if(ch){applyIf();softRefresh()}
+  },()=>{});
+}
+
+/* ───────── 登入 ───────── */
+const INAPP=/\bLine\/|FBAN|FBAV|Instagram|Messenger|; wv\)/i.test(navigator.userAgent);   // Google 不讓人在這些 App 的內建瀏覽器登入
+const syncT=()=>cloud==='ok'?(Object.keys(pend).length?'正在存到雲端':'紀錄已同步，換裝置登入也看得到'):cloud==='off'?'雲端連不上，紀錄先存在這台裝置':'正在讀取雲端紀錄';
+function acctMark(){$$('[data-acct]').forEach(e=>e.textContent=me?'我的帳號':'登入')}
+const acctPop=()=>me?`<p class="who"><b>${E(me.name||'已登入')}</b><small>${E(me.mail)}</small></p><p class="mute">${syncT()}。</p><button class="btn wide" data-a="logout">登出</button>`
+  :INAPP?`<p>Google 不允許在這個 App 裡登入。請改用手機的瀏覽器開啟網站，再按登入。</p><a class="btn key wide" href="${E(location.origin+location.pathname)}?openExternalBrowser=1">用瀏覽器開啟</a><p class="note">按了沒反應的話，請從右上角選單選「用瀏覽器開啟」。</p>`
+  :`<p>登入後，作答、錯題、收藏和筆記會跟著你的帳號，換裝置也能接著用。</p><button class="btn key wide" data-a="login"${api?'':' disabled'}>用 Google 帳號登入</button><p class="note">這台裝置上現有的紀錄會併進你登入的帳號。同學看不到你的紀錄，網站管理者可以看到。</p>`;
+function acct(v,b){
+  const a=b.closest('#pop')?popA:b;if(b.closest('#pop'))closePop();openPop(a,'acct',me?'我的帳號':'登入',acctPop());
+  if(!me&&!INAPP&&!api)loadCloud().then(()=>{if(popK==='acct')popBody(acctPop())},()=>{if(popK==='acct')popBody('<p>登入功能載入失敗，請檢查網路後重新開啟頁面。</p>')});
+}
+async function login(v,b){
+  b.disabled=true;let u;
+  try{u=await api.login()}
+  catch(e){b.disabled=false;const c=e?.code||'';if(!/popup-closed|cancelled-popup/.test(c)){console.error(e);toast(/popup-blocked/.test(c)?'瀏覽器擋住了登入視窗，請允許彈出視窗後再試':/unauthorized-domain/.test(c)?'這個網址還沒開放登入':/network/.test(c)?'網路連不上，請稍後再試':'登入沒有成功，請再試一次')}return}
+  me=u;uid=u.id;store.set('me',me);const ov=P.ov,ho=store.get('ovp:'+uid,null);if(ho){store.set('p:ov',{...ho,...store.get('p:ov',{})});store.del('ovp:'+uid)}readLocal();P.ov={...P.ov,...ov};if(popK==='acct')closePop();acctMark();applyIf();attach();toast('已登入');render(true);
+}
+async function logout(){
+  for(const id in pend)flush(id);
+  const wait=()=>Object.keys(pend).length||Object.keys(store.get('p:ov',{})).length;
+  for(let k=0;k<15&&wait();k++)await new Promise(r=>setTimeout(r,200));
+  if(wait()&&!confirm('還有紀錄沒存到雲端。現在登出的話，這些紀錄要等你在這台裝置重新登入才會補存。要登出嗎？'))return;
+  try{if(!api)await loadCloud();await api.logout()}catch{toast('登出沒有成功，請再試一次');return}
+  // 這台裝置不留帳號的紀錄；沒送出的分類修改改存到帳號名下
+  const ov=store.get('p:ov',{});if(Object.keys(ov).length)store.set('ovp:'+uid,ov);
+  for(const k of['me','p:ov','c:'+uid+':rec','c:'+uid+':ov',...(Object.keys(pend).length?[]:['pend:'+uid])])store.del(k);
+  location.reload();
 }
 
 /* ───────── 單元與章節的個人標記、最近閱讀 ───────── */
@@ -191,7 +229,7 @@ function applyOv(){
   for(const r of IDX)if(r.ed&&r.p!==r.b.p){const g=r.p&&IDX.find(x=>x!==r&&x.p===r.p);r.k=g?g.k??=g.i:r.i}
   if(EX.length)group();
 }
-const putOv=(id,v)=>{P.ov[id]=v;const l=store.get('p:ov',{});l[id]=v;store.set('p:ov',l);if(db)sendOv(id,v)};
+const putOv=(id,v)=>{P.ov[id]=v;const l=store.get('p:ov',{});l[id]=v;store.set('p:ov',l);if(cloud!=='local'&&api)sendOv(id,v)};
 const log=(id,c)=>[...(P.ov[id]?.h||[]),{at:Date.now(),c}].slice(-30);
 // 存下這題和校正版不同的部分；c 是這次改了什麼
 function saveOv(r,c){
@@ -201,7 +239,7 @@ function saveOv(r,c){
   putOv(r.i,{...o,at:Date.now(),h:log(r.i,c)});applyOv();redraw(r.i);
 }
 const ovq={};
-function sendOv(i,v){ovq[i]=(ovq[i]||Promise.resolve()).then(()=>db.doc('overrides/'+i).set(v)).then(()=>{const l=store.get('p:ov',{});if(l[i]?.at===v.at){delete l[i];store.set('p:ov',l)}},()=>say('分類的修改目前只存在這台裝置。'))}
+function sendOv(i,v){ovq[i]=(ovq[i]||Promise.resolve()).then(()=>api.saveOv(uid,i,v)).then(()=>{const l=store.get('p:ov',{});if(l[i]?.at===v.at){delete l[i];store.set('p:ov',l)}},()=>say('分類的修改目前只存在這台裝置，重新開啟頁面後會再試。'))}
 
 /* ───────── 資料整理 ───────── */
 let FAM={},ANC={},KID={},FULL={},DONE=false;   // FAM：單元＋所有下層；ANC：所有上層；KID：直接下層；FULL：整科都逐題校正過；DONE：六科都校正完
@@ -587,7 +625,7 @@ function home(){
   a.sort((x,y)=>y[4]-x[4]);
   return`<div class="in home"><h1 class="vh">獸醫國考考點庫</h1>${seekHTML()}<div class="hg">${sixHTML()}<div class="hs">
   ${a.length?`<section><h2>繼續上次</h2><ul class="cont">${a.map(([h,t,d,i,at])=>`<li><a href="#${h}">${ic(i)}<span class="tx"><b>${t}</b><small>${d}</small></span><time>${ago(at)}</time></a></li>`).join('')}</ul></section>`:''}
-  ${rec?`<section class="rec" id="rec">${recHTML(rec)}</section>`:''}</div></div></div>`;
+  ${rec?`<section class="rec" id="rec">${recHTML(rec)}</section>`:''}${me?'':'<p class="note acl">登入後，換裝置也能接著用。 <button class="lk" data-a="acct" aria-haspopup="dialog">登入</button></p>'}</div></div></div>`;
 }
 /* 今天先讀這個：只用現成的考頻、錯題與閱讀紀錄計算，不呼叫 AI。
    分數＝出題率＋近五年出題率，加上最近答錯、標了待加強、還沒讀過；三天內讀過或標「熟了」的往後排 */
@@ -985,7 +1023,7 @@ function review(){
   ${r?`<a class="contb" href="#practice">${ic('prac')}<span class="tx"><b>接著練習：${E(r.t)}</b><small>做了 ${runN(r)} 題，共 ${r.ids.length} 題</small></span>${ic('right')}</a>`:''}
   <ul class="menu">${RV.map(([k,t,i])=>`<li><a href="#review-${k}" class="m-${k}">${ic(i)}<span class="tx"><b>${t}</b><small>${N[k][2]}</small></span><span class="n"><b>${nf(N[k][0])}</b> ${N[k][1]}</span>${ic('right')}</a></li>`).join('')}</ul></div>
   <section><h2>各科進度</h2>${A.length?`<p class="mute">共做過 ${nf(A.length)} 題，答對 ${pct(A.length-bad,A.length)}。</p>`:'<p class="mute">還沒有作答紀錄。在任何題目點選項就會開始記錄，只看答案不會記錄。</p>'}<ul class="prog">${sub.map(([s,n,k,all])=>`<li><b>${s[2]}</b>${mt(n/all)}<span class="n">${nf(n)}<em>／${nf(all)} 題</em></span><span class="n">${n?`答對 ${pct(k,n)}`:'<em>還沒作答</em>'}</span></li>`).join('')}</ul></section></div>
-  <p class="note tail">${cloud==='ok'?'紀錄已同步到你的帳號，換裝置也看得到。':cloud==='local'?'紀錄存在這台裝置。':'紀錄同步中。'}</p></div>`;
+  <p class="note tail">${me?syncT()+'。':'紀錄只存在這台裝置。登入後會存到你的帳號，換裝置也看得到。'} <button class="lk" data-a="acct" aria-haspopup="dialog">${me?'我的帳號':'登入'}</button></p></div>`;
 }
 // 答錯率高的章節：作答滿 3 題，依「歷年題數 × 答錯率」排
 function weakT(A){
@@ -1290,7 +1328,8 @@ const bad=(e,t)=>{e.setCustomValidity(t);e.reportValidity();e.setCustomValidity(
 const FLT={top:['篩選排行',topFlt],dis:['篩選單元',wikiFlt],bank:['篩選題目',()=>bankFlt(S.bank)+bankAct()],lv:['要列出哪些題目',()=>lvPop()]};
 const act={
   back:goBack,
-  more(v,b){openPop(b,'more','更多',`${['disease','stats'].map(k=>NAV.find(x=>x[0]===k)).concat(EXTRA).map(([k,t,d,i])=>`<a class="mi" href="#${k}">${ic(i)}<span>${t}<small>${d}</small></span></a>`).join('')}<button class="mi" data-a="yrs">${ic('cal')}<span>考試年度<small>${yl()}</small></span></button><button class="mi" data-a="aa">${ic('aa')}<span>字級與間距</span></button>`,'mn')},
+  more(v,b){openPop(b,'more','更多',`${['disease','stats'].map(k=>NAV.find(x=>x[0]===k)).concat(EXTRA).map(([k,t,d,i])=>`<a class="mi" href="#${k}">${ic(i)}<span>${t}<small>${d}</small></span></a>`).join('')}<button class="mi" data-a="yrs">${ic('cal')}<span>考試年度<small>${yl()}</small></span></button><button class="mi" data-a="aa">${ic('aa')}<span>字級與間距</span></button><button class="mi" data-a="acct">${ic('user')}<span>${me?'我的帳號':'登入'}<small>${me?E(me.mail):'換裝置也能接著用'}</small></span></button>`,'mn')},
+  acct,login,logout,
   shut(){closePop(1)},shade(){closePop();root.classList.remove('po')},
   yrs(v,b){const a=b.closest('#pop')?popA:b;if(b.closest('#pop'))closePop();openPop(a,'yr','考試年度',yrPop())},
   yr(v){const hi=Y.at(-1);v==='all'?setY():setY(hi-v+1,hi);pg.n=0;render(true);if(popK==='yr')popBody(yrPop())},

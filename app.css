@@ -382,3 +382,6 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 .read{max-width:680px;line-height:1.75}.read h2{margin:26px 0 4px}.read p+p{margin-top:10px}.narrow{max-width:820px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{.side,.pane,.bar,.bot,.qt,.fr,.acts{display:none!important}}
+/* 登入 */
+.acl{margin-top:14px}.who b{display:block;font-size:15.5px}.who small{color:var(--mute);overflow-wrap:anywhere}.who+.mute{margin-top:8px}#pop .btn.wide+.note{margin-top:10px}
+@media(min-width:721px){.side .acb{margin-top:auto}.side .acb+.sub{margin-top:0}}

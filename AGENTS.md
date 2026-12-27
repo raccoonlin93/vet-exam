@@ -22,9 +22,19 @@
 | `data/q-*.json` | 各科題目：path 病理、pharm 藥理、lab 實診、med 普疾、inf 傳染、ph 公衛 |
 | `data/diseases.json` | 疾病百科 |
 | `data/img.json`、`i/` | 圖片尺寸與考題圖片 |
+| `cloud.js` | Google 登入與雲端紀錄（Firebase 免費方案） |
+| `lib/` | Firebase 官方程式 13.5.1 版，不要手動修改 |
+| `firestore.rules` | 資料庫規則的副本。改了這個檔案不會自動生效，要請主人到 Firebase 後台貼上並發布 |
 | 其他 `data/*.json` | 版本說明、分類理由與校正前後對照 |
 
 這些就是網站實際使用的檔案，直接修改即可，不用另外編譯。
+
+## 登入與紀錄
+
+- 沒登入：紀錄存在瀏覽器（localStorage，`vet:p:` 開頭）。登入後：存在 `users/<使用者>/rec` 與 `users/<使用者>/ov`，沒送出的先留在 `vet:pend:<使用者>`。
+- 每個人只能讀寫自己的紀錄，不可放寬規則。不可在網頁裡讀取其他人的資料。
+- `cloud.js` 裡的 `apiKey` 是 Firebase 的公開設定，不是密碼。Firebase 的服務帳戶金鑰才是密碼，絕對不可放進專案。
+- 改到存檔時，要測兩台裝置同時作答、斷線後補存、換帳號、登出再登入，紀錄都不能少。
 
 ## 修改方式
 

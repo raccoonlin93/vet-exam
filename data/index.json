@@ -1692,7 +1692,7 @@
 {"i":"101-2-path-11","t":"path-03-05","v":1,"P":["granulomatous-inflammation"],"S":["wound"],"p":"肉芽組織與肉芽腫的區別","f":"鑑","kv":"p","k":"Kpath.03-05.10","kp":["path.03-05.10"]},
 {"i":"101-2-path-12","t":"path-05-02","v":1,"P":["imha","hypersens"],"U":["med-12-01"],"p":"IMHA 屬於第二型過敏反應","f":"機","an":"d","kv":"p","k":"Kpath.05-02.1","kp":["path.05-02.1"]},
 {"i":"101-2-path-13","t":"path-03-03","v":1,"P":["inflammatory-mediator","lymphocyte-monocyte"],"S":["leukocyte-response"],"p":"巨噬細胞分泌的細胞激素","f":"機","k":"Kpath.03-03.4","ng":"n","kv":"p","nt":"不屬於","kp":["path.03-03.4"]},
-{"i":"101-2-path-14","t":"path-03-03","v":1,"P":["inflammatory-mediator"],"p":"血清素的來源","f":"機","k":"Kpath.03-03.5","kv":"v","kp":["path.03-03.5"]},
+{"i":"101-2-path-14","t":"path-03-03","v":1,"P":["inflammatory-mediator"],"p":"血清素的來源","f":"機","k":"Kpath.03-03.5","kv":"p","kp":["path.03-03.5"]},
 {"i":"101-2-path-15","t":"path-03-02","v":1,"P":["leukocyte-response"],"p":"白血球的黏附分子","f":"機","k":"Kpath.03-02.2","y":710,"kv":"p","kp":["path.03-02.2"]},
 {"i":"101-2-path-16","t":"path-14-02","v":1,"P":["adv","vclass"],"D":["rabies","orf","ich"],"T":["inf-04-04","inf-01-03"],"p":"屬於疱疹病毒的疾病","f":"因","an":"p","kv":"p","k":"Kpath.14-02.6","kp":["path.14-02.6"]},
 {"i":"101-2-path-17","t":"path-15-03","v":1,"P":["pss"],"S":["adrenalhem"],"U":["med-18-02"],"p":"豬緊迫症候群綜合敘述","f":"綜","k":"Kpath.15-03.4","an":"p","kv":"p","kp":["path.15-03.4","path.15-03.7"]},

@@ -458,3 +458,8 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 .kxtz b{color:var(--ink)}.kxtz .lk{margin-left:10px;font-size:12.5px}.ph .kxtz{padding:0;margin-top:6px}.kxtc{margin-top:22px}.kxtc h2{margin-bottom:6px}
 .kxkg{border-top:1px solid var(--line)}.kxkg li{padding:10px 2px;border-bottom:1px solid var(--line)}
 .kxhf{margin:8px 0 2px}.kxhf .chip{min-height:30px;font-size:13px}.kxhf [aria-pressed=true]{border-color:transparent;background:var(--sec-tint);color:var(--sec-ink);font-weight:500}.lt.kxhp{background:var(--sec-tint);color:var(--sec-ink)}
+/* 病理：教材依據裡的圖表編號與比對標示、解析的英文名詞、閱讀指南的圖表與名詞對照 */
+.kxb li .kxfg{margin-right:6px;font-size:12.5px;font-weight:600;color:var(--pri-ink);white-space:nowrap}.kxb li .kxnr{display:block;margin-top:1px;font-size:12px;font-style:normal;color:var(--sec-ink)}
+.kxtm{font-size:13.5px;line-height:1.55}.kxtm>div{display:flex;flex-wrap:wrap;gap:0 10px;padding:3px 0}.kxtm>div+div{border-top:1px dashed var(--line2)}.kxtm dt{font-weight:600}.kxtm dd{flex:1 1 12em;margin:0;color:var(--ink)}
+.kxfl li>b{white-space:nowrap}.kxtt{max-width:none;font-size:13px;line-height:1.5}.kxtt th{min-width:120px;font-weight:600;text-align:left;vertical-align:top}.kxtt td{vertical-align:top}.kxtt td:nth-child(2){min-width:96px;white-space:nowrap}
+@media(max-width:720px){.kxtt,.kxtt tbody{display:block}.kxtt tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;padding:7px 0;border-bottom:1px solid var(--line)}.kxtt th,.kxtt td{min-width:0;padding:0;border:0}.kxtt td:nth-child(2){min-width:0;white-space:normal}.kxtt td:nth-child(3){grid-column:1/-1;color:var(--mute)}.kxtt td:nth-child(3):empty{display:none}}

@@ -815,6 +815,10 @@ function said(L,t,more=[]){
   return c.length>0&&c.every(x=>(!SRC.test(x)||A.some(y=>SRC.test(y)&&cover(x,y)>=.7))&&L.some(y=>cover(x,y)>=.7)&&cover(x,U,1)>=.85&&wds(x).every(w=>W.has(w))&&(!NEG.test(x)||A.some(y=>NEG.test(y)&&cover(x,y)>=.6)));
 }
 const kpT=A=>A.map(x=>x.kp?.[0]).filter(Boolean);
+/* 知識 t 和藥物條目的一句重點 x 是不是講同一件事（1 以上就是；界線附近的 43 組逐一看過才定）。
+   own：條目自己寫了同一件事的知識，就算句子只寫「thiazide 類」沒有提到藥名，也是這個藥的重點；條目多了「不是……」的是拿別的藥來對比，不算 */
+const more1=(t,x)=>NEG.test(x)&&!NEG.test(t),alike=(t,x)=>Math.max(cover(t,x)/.7,cover(x,t)/(more1(t,x)?.65:.62));
+const own=(k,rx)=>!!k.kp&&!!rx?.pearls?.some(x=>alike(k.kp[0],x)>=1&&(cover(k.kp[0],x)>=.7||!more1(k.kp[0],x)));
 
 /* ── 二、完整觀念 ── */
 const ORD='定義 分類 病原 病因 傳播 機轉 特性 病變 症狀 診斷 判讀 流程 治療 防治 比較 公衛 標準 規定 權責 計算 注意'.split(' ');
@@ -1299,12 +1303,12 @@ const kbNeed=(ss,rx)=>{const L=ss.filter(s=>!KB[s]&&!kbBad[s]).map(s=>loadKB(s).
 function kTab(c){
   const{id,d,ts,all}=c,one=ts.length===1,s=ts.length?TOP[ts[0]].s:'',kb0=!!s&&hasKB(s),ss=new Set(all.filter(r=>r.kp).map(r=>r.s)),us=SUB.filter(x=>all.some(r=>r.s===x[0]));if(kb0)ss.add(s);if(d?.kb)ss.add('pharm');
   if(!kbNeed([...ss],d?.kb))return wait('重點內容載入中');
-  const kb=kb0?KB[s]:null,rx=d?.kb?RXD?.[d.id]:null,A=knFor(all,kb0?ts:[]),near=nearBy(d,all,ts),N=A.filter(near),K=A.filter(x=>x.c),a=N.filter(x=>x.c),top=kpT(a.slice(0,kn0(a)));
+  const kb=kb0?KB[s]:null,rx=d?.kb?RXD?.[d.id]:null,A=knFor(all,kb0?ts:[]),near=nearBy(d,all,ts),N=A.filter(x=>near(x)||own(x,rx)),K=A.filter(x=>x.c),a=N.filter(x=>x.c),top=kpT(a.slice(0,kn0(a)));
   const G=one&&kb?.guide[ts[0]],sum=(G?.sum||[]).filter(x=>!said(top,x)),pl=[],add={};
-  // 藥物條目的重點：和某一條知識講同一件事、只多一點細節的，放進那一條展開後的「補充」，不另外列一次
-  if(rx){const T=kpT(K),bk=RXF.flatMap(([k])=>rx[k]||[]),re=reOf([d.id]);for(const x of rx.pearls||[])if(!said(T,x,bk)){
-    let y,m=1;for(const k of a)if(k.kp){const n=Math.max(cover(k.kp[0],x)/.8,cover(x,k.kp[0])/.7);if(n>=m&&(!y||n>m)){y=k;m=n}}
-    if(y)(add[y.k]??=[]).push(x);else pl.push(emph(x,re))}}
+  // 藥物條目的重點：和某一條知識講同一件事、只多一點細節的，放進那一條展開後的「補充」，不另外列一次；「同樣的……」跟著上一句走
+  if(rx){const T=kpT(K),bk=RXF.flatMap(([k])=>rx[k]||[]),re=reOf([d.id]);let y;for(const x of rx.pearls||[])if(!said(T,x,bk)){
+    if(!/^同樣的/.test(x)){let m=1;y=null;for(const k of a)if(k.kp){const n=alike(k.kp[0],x);if(n>=m&&(!y||n>m)){y=k;m=n}}}
+    if(y)(add[y.k]??=[]).push(x);else pl.push(emph(x,re))}else y=null}
   // 二、完整觀念
   const src=d&&!rx?d.c.length?d:(d.up||[]).map(u=>DIS[to(u)]).find(x=>x?.c.length):null;
   const full=(rx?rxBook(rx):'')+(sum.length?`${src?'<h3>教材整理</h3>':''}<ul class="dots kgs">${sum.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:'')+(G?warn(G.al):'')

@@ -310,7 +310,7 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 @media(pointer:coarse){.kq{min-height:32px}}
 .kc{margin:4px 0 8px;font-size:14px;color:var(--mute2)}
 /* 比較表：目前這個主題所在的列或欄 */
-.kxct th:first-child{padding-left:9px}.kxct .me,.kxct .me>*{background:var(--hi)}.kxct .me>th{box-shadow:inset 2.5px 0 var(--sec)}.rb>.btn{margin-top:10px}.rel dt i{margin:0 6px;font-weight:400;color:var(--mute)}.ks .rep{margin-top:6px}
+.kxct th:first-child{padding-left:9px}.kxct .me,.kxct .me>*{background:var(--hi)}.kxct .me>th{box-shadow:inset 2.5px 0 var(--sec)}.rb>.btn{margin-top:10px;text-wrap:balance}.rel dt i{margin:0 6px;font-weight:400;color:var(--mute)}.ks .rep{margin-top:6px}
 .fl2 button{flex:1;text-align:left}
 .lnv{flex-wrap:nowrap;justify-content:space-between;margin-block:12px 10px}.lnv .lk{flex:none}.lk[aria-current]{color:var(--ink);font-weight:600;text-decoration:none}
 @media(max-width:720px){.lnv .seg.f1{flex:1 1 0}.lnv .seg button{padding:0 3px;min-height:36px}}

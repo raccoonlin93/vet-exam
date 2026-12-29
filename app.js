@@ -844,8 +844,9 @@ const rxBook=x=>`<div class="book">${RXF.filter(([k])=>x[k]?.length).map(([k,t])
 
 /* ── 三、易混淆比較：科目學習的「易混淆比較」和這裡用同一份表格 ── */
 // 換行：英文單字與括號不拆開（樣式見 .kxct），六個字以內的短句整句留在同一行；長句裡的中文詞、劑量（6 mg/kg）、
-// 數字加單位（4–6 小時）、T 細胞、維生素 B12、COX-2、Na+–K+–2Cl−、P-醣蛋白 也不拆。放不下時表格自己左右滑
-const KEEPW=/(\d[\d.,–-]* [mμkc]?[gLm]\b(?:\/\w+)*)|(\d[\d.,–-]* ?|[A-Za-zα-ω] |[\wα-ω]{1,3}[-–])?(?:([\u4e00-\u9fff]*維生素)( [A-Z]\d*(?![\wα-ω+–-]))|([\u4e00-\u9fff]+))|([\wα-ω+−⁺⁻]+(?:[-–][\wα-ω+−⁺⁻]+)+)|[A-Za-zα-ω][\wα-ω]*/gi,keepw=h=>`<span class="keepw">${h}</span>`;
+// 數字加單位（4–6 小時）、T 細胞、維生素 B12、COX-2、Na+–K+–2Cl−、P-醣蛋白、hydrocortisone＝1 也不拆。放不下時表格自己左右滑。
+// 比較表的標題與小字（cmpList）、沒有表格的科目的比較標題（pairList）也用 cmpTx
+const KEEPW=/(\d[\d.,–-]* [mμkc]?[gLm]\b(?:\/\w+)*|[A-Za-z]+＝\d[\d.]*)|(\d[\d.,–-]* ?|[A-Za-zα-ω] |[\wα-ω]{1,3}[-–])?(?:([\u4e00-\u9fff]*維生素)( [A-Z]\d*(?![\wα-ω+–-]))|([\u4e00-\u9fff]+))|([\wα-ω+−⁺⁻]+(?:[-–][\wα-ω+−⁺⁻]+)+)|[A-Za-zα-ω][\wα-ω]*/gi,keepw=h=>`<span class="keepw">${h}</span>`;
 const cmpTx=s=>emW(s)<=6?keepw(E(s)):E(s).replace(KEEPW,(m,dose,pre='',vit,post='',run,hy)=>{
   const zh=vit||run;if(!zh)return dose||hy?.split(/[-–]/).some(x=>x.length<4)?keepw(m):m;
   const u=/^\d/.test(pre)&&zh.match(ZHU)?.[0]||'',W=[...u?[u]:[],...u===zh?[]:zhCut(zh.slice(u.length))];
@@ -854,7 +855,7 @@ const cmpTx=s=>emW(s)<=6?keepw(E(s)):E(s).replace(KEEPW,(m,dose,pre='',vit,post=
 // 切出來的幾段合起來如果是各科「英文名詞對照」裡的名詞（ZHN，載入教材資料時收集）就算一個詞。
 // 內建斷詞不認得的名詞會散成單字：後綴與方位字併到前一個詞，相鄰的單字合成一個詞，剩下的單字併到後面的詞；虛字兩邊可以換行。
 // 不支援斷詞的舊瀏覽器照原本的方式換行
-const ZHW=`腫瘤 腫塊 間質 間隔 中膜 內膜 外膜 內質網 細胞外液 層狀 管腔 賽托利 纖維素原 打了就跑 巨環內酯 頭孢菌素 糖皮質素 竇狀隙 紅球菌 牛乳突瘤 乳突瘤 梭狀桿菌 棒狀桿菌 放線桿菌 曼氏桿菌 巴氏桿菌 綠膿桿菌 分枝桿菌 嗜血桿菌 假單胞菌 麥角固醇 肥大細胞 中毒症 低蛋白血症 血紅素血症 第一世代 肛門囊 頂漿腺 泛白血球 分裂像 有絲分裂相 蛋白聚醣 亨利氏環 上行支 上升支 一個月 粒線體 球蟲 心絲蟲 微絲蟲 孢子絲菌 新孢子蟲症 新孢子蟲 組織漿菌病 有鉤絛蟲 無鉤絛蟲 有鉤囊蟲 無鉤囊蟲 團塊 乙醯膽鹼 蕈毒鹼 血漿素原 體循環 椎間盤 吻合枝 超氧歧化酶 髓過氧化酶 碳酸酐酶 到場 類上皮細胞 腦脊髓炎 腦脊髓膜 非化膿性 米格魯犬 北京犬 喜樂蒂 阿比西尼亞貓 神經膠 神經元 神經源性 神經纖維網 中隔 型別 蜘蛛膜下腔 室管膜 管膜細胞 腔室 啟動子 軟組織 組織學 永久齒 萌出 代用乳 生長豬 腺泡 食因性 副傷寒 白堊色 層板小體 巨細胞 產毒性 鼻中隔 心室中隔 三酸甘油脂 主動脈弓 主動脈 甲基紫 格拉氏病 愛迪生氏病 反芻獸 皮質醇 醛固酮 多系 共濟失調 缺水 關節面 骨軟骨症 肌質 肌凝蛋白 肌動蛋白 菸鹼酸 自由基 續發 繼發 副痘病毒屬 痘病毒 病毒屬 擴及 金絲桃素 附著處 精細胞 公羊 精子團 外包 鞘膜腔 眼瞼腺 瞼板腺 致效劑 超長效 睫狀肌 蹄葉炎 脂溶性 去極化 類鴉片 解充血 顱內壓 眼內壓 內臟痛 非選擇性 雄性激素 抗黴菌藥 第一代 第二代 第三代 第四代 對位 重症 四級銨 天門冬醯胺 病畜 葡萄糖醛酸 動物用 氯酸根 螯合 外陰陰道炎 內生真菌 牛毛草 癌前 有時(?!間)`,ZHN=new Set(),
+const ZHW=`腫瘤 腫塊 間質 間隔 中膜 內膜 外膜 內質網 細胞外液 層狀 管腔 賽托利 纖維素原 打了就跑 巨環內酯 頭孢菌素 糖皮質素 竇狀隙 紅球菌 牛乳突瘤 乳突瘤 梭狀桿菌 棒狀桿菌 放線桿菌 曼氏桿菌 巴氏桿菌 綠膿桿菌 分枝桿菌 嗜血桿菌 假單胞菌 麥角固醇 肥大細胞 中毒症 低蛋白血症 血紅素血症 第一世代 肛門囊 頂漿腺 泛白血球 分裂像 有絲分裂相 蛋白聚醣 亨利氏環 上行支 上升支 一個月 粒線體 球蟲 心絲蟲 微絲蟲 孢子絲菌 新孢子蟲症 新孢子蟲 組織漿菌病 有鉤絛蟲 無鉤絛蟲 有鉤囊蟲 無鉤囊蟲 團塊 乙醯膽鹼 蕈毒鹼 血漿素原 體循環 椎間盤 吻合枝 超氧歧化酶 髓過氧化酶 碳酸酐酶 到場 類上皮細胞 腦脊髓炎 腦脊髓膜 非化膿性 米格魯犬 北京犬 喜樂蒂 阿比西尼亞貓 神經膠 神經元 神經源性 神經纖維網 中隔 型別 蜘蛛膜下腔 室管膜 管膜細胞 腔室 啟動子 軟組織 組織學 永久齒 萌出 代用乳 生長豬 腺泡 食因性 副傷寒 白堊色 層板小體 巨細胞 產毒性 鼻中隔 心室中隔 三酸甘油脂 主動脈弓 主動脈 甲基紫 格拉氏病 愛迪生氏病 反芻獸 皮質醇 醛固酮 多系 共濟失調 缺水 關節面 骨軟骨症 肌質 肌凝蛋白 肌動蛋白 菸鹼酸 自由基 續發 繼發 副痘病毒屬 痘病毒 病毒屬 擴及 金絲桃素 附著處 精細胞 公羊 精子團 外包 鞘膜腔 眼瞼腺 瞼板腺 致效劑 超長效 睫狀肌 蹄葉炎 脂溶性 去極化 類鴉片 解充血 顱內壓 眼內壓 內臟痛 非選擇性 雄性激素 抗黴菌藥 第一代 第二代 第三代 第四代 對位 重症 四級銨 天門冬醯胺 病畜 葡萄糖醛酸 動物用 氯酸根 螯合 外陰陰道炎 內生真菌 牛毛草 癌前 自然孔 瘤胃 庫欣氏 有機磷(?!酸) 亨利環 抗球蟲藥 外用藥 卡里西病毒 塞內卡病毒 泰國蝦 曲狀桿菌 有時(?!間)`,ZHN=new Set(),
   ZHS='性型化炎球腫體症瘤癌劑藥病物菌樣狀形態酶素膜期類系版式區層道蟲帶氏液管質率度量值力灶端面部的內外上下前後時中間側旁',ZHF='與或及和而但並且至於到在為以由從被使對有是呈',
   ZHU=/^(?:小時|分鐘|個月|[日週月]齡|[天週月年日歲個次倍隻種秒分])(?:[後內前時]|以[上下])?/;   // 數字後面的單位
 let zhSeg,zhX,zhMemo={};
@@ -887,7 +888,7 @@ const cmpTable=(c,d)=>`<div class="scroll"><table class="tb kxct"><thead><tr>${c
 function fitT(){if(phone.matches)for(const t of $$('.kxct')){const b=t.parentElement,over=()=>b.scrollWidth>b.clientWidth;if(over()){t.classList.add('fit');if(over())t.classList.remove('fit')}}}
 document.fonts?.addEventListener?.('loadingdone',fitT);   // 英文字型晚到時寬度會變
 // w0：標題下方寫出自哪個主題（1 章＋細項、2 只寫細項）；me：目前就在這個主題，不必再寫。op：預設展開前幾張
-const cmpList=(L,w0=1,d,op=0,me='')=>L.length?`<ul class="rep">${L.map((x,j)=>{const o=pg.st.x?.[x.k]??j<op,w=x.t===me?0:w0;return`<li${o?' class="o"':''}><button class="rh" data-a="rx" data-v="${x.k}" aria-expanded="${!!o}"><span class="tx"><b>${E(x.c.t)}</b>${w?`<small>${E(w===1?noNo(TOP[x.t].cn)+'・':'')}${E(TOP[x.t].name)}</small>`:''}</span>${ic('down')}</button>${o?`<div class="rb">${cmpTable(x.c,d)}${w?`<a class="btn sm" href="#ch-${x.t}" data-tab="k">讀「${E(TOP[x.t].name)}」</a>`:''}</div>`:''}</li>`}).join('')}</ul>`:'<p class="mute">沒有符合的比較表。</p>';
+const cmpList=(L,w0=1,d,op=0,me='')=>L.length?`<ul class="rep">${L.map((x,j)=>{const o=pg.st.x?.[x.k]??j<op,w=x.t===me?0:w0;return`<li${o?' class="o"':''}><button class="rh" data-a="rx" data-v="${x.k}" aria-expanded="${!!o}"><span class="tx"><b>${cmpTx(x.c.t)}</b>${w?`<small>${cmpTx((w===1?noNo(TOP[x.t].cn)+'・':'')+TOP[x.t].name)}</small>`:''}</span>${ic('down')}</button>${o?`<div class="rb">${cmpTable(x.c,d)}${w?`<a class="btn sm" href="#ch-${x.t}" data-tab="k"><span>讀「${cmpTx(TOP[x.t].name)}」</span></a>`:''}</div>`:''}</li>`}).join('')}</ul>`:'<p class="mute">沒有符合的比較表。</p>';
 const cmpAll=(kb,ts)=>Object.entries(kb.guide).filter(([t])=>TOP[t]&&(!ts||ts.includes(t))).flatMap(([t,g])=>(g.conf||[]).map((c,j)=>({t,c,k:t+'.'+j})));
 // 提到這個單元的比較表：只找它的考題所在的主題，名稱要寫在標題、欄名或第一欄
 const cmpOf=(d,all)=>KBS.filter(s=>KB[s]).flatMap(s=>cmpAll(KB[s],[...new Set([...all.filter(r=>r.s===s).flatMap(mains),...d.tp||[]])])).filter(x=>says(d,[x.c.t,...x.c.c,...x.c.r.map(r=>r[0])].join('\n')));
@@ -897,7 +898,7 @@ function pairs(ok){
   const seen=new Set,L=[];for(const d of DL)if(!MG[d.id])for(const[u,k,t]of d.rel||[]){const v=to(u),a=[d.id,v].sort().join();if(!KIN.has(k)||!DIS[v]||v===d.id||seen.has(a)||!ok(d.id,v))continue;seen.add(a);L.push({a:d.id,b:v,k,t})}
   return L.sort((x,y)=>cn(y.a)+cn(y.b)-cn(x.a)-cn(x.b));
 }
-const pairList=(L,me)=>`<dl class="rel">${L.map(x=>`<dt>${me?link(x.a===me?x.b:x.a):`${link(x.a)}<i>與</i>${link(x.b)}`}<small>${E(x.k)}</small></dt><dd>${E(x.t||'')}</dd>`).join('')}</dl>`;
+const pairList=(L,me)=>{const nm=u=>`<a href="#disease-${u}">${cmpTx(uname(u))}</a>`;return`<dl class="rel">${L.map(x=>`<dt>${me?nm(x.a===me?x.b:x.a):`${nm(x.a)}<i>與</i>${nm(x.b)}`}<small>${cmpTx(x.k)}</small></dt><dd>${E(x.t||'')}</dd>`).join('')}</dl>`};
 // 「何者錯誤」的題目，官方答案就是錯誤的敘述；只照錄原選項，不代寫正確版本
 function falseList(all){
   const seen1=new Set,L=all.filter(r=>(r.kv?r.fa:r.ng==='e')&&!seen1.has(r.x??r.i)&&seen1.add(r.x??r.i));if(!L.length)return'';

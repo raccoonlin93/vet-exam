@@ -521,7 +521,7 @@ const KFN={機:'機轉與特性',治:'適應症與用法',副:'不良反應與�
 const kfn=(kb,f)=>(kb?.fn||KFN)[f]||'';
 const HIT={P:'核心考查',S:'次要相關',D:'鑑別或比較',x:'單純文字命中'},hitOf=l=>HIT[l]?l:'x';
 const KB={},KX={},kbP={},kxP={};let RXD=null,rxP=null;
-const loadKB=s=>kbP[s]??=load('kb-'+s).then(d=>{kbPrep(d);KB[s]=d;return d},e=>{delete kbP[s];throw e});
+const loadKB=s=>kbP[s]??=load('kb-'+s).then(d=>{kbPrep(d);zhAdd(d);KB[s]=d;return d},e=>{delete kbP[s];throw e});
 const kxOf=i=>{const r=BY[i];return r.s+'-'+(r.b||r).t.split('-')[1]};
 const loadKX=i=>{const k=kxOf(i);return kxP[k]??=load('kx/'+k).then(d=>{Object.assign(KX,d)},e=>{delete kxP[k];throw e})};
 const loadRx=()=>rxP??=load('drugs').then(d=>RXD=d,e=>{rxP=null;throw e});
@@ -843,13 +843,49 @@ const RXF=[['class','分類'],['moa','作用機制'],['use','適應症與用法'
 const rxBook=x=>`<div class="book">${RXF.filter(([k])=>x[k]?.length).map(([k,t])=>`<section class="sc"><h3>${t}</h3><div>${pts([].concat(x[k]).map(y=>E(y)))}</div></section>`).join('')}</div>${warn(x.update)}`;
 
 /* ── 三、易混淆比較：科目學習的「易混淆比較」和這裡用同一份表格 ── */
-// 換行：英文單字與括號不拆開（樣式見 .kxct），六個字以內的短句整句留在同一行；
-// 長句裡的劑量（6 mg/kg）、COX-2、β-lactam、Na+–K+–2Cl−、P-醣蛋白 這類短的也不拆。放不下時表格自己左右滑
-const KEEPW=/\d[\d.,–-]* [mμk]?[gLm]\b(?:\/\w+)*|[\wα-ω+−⁺⁻]+(?:[-–][\wα-ω+−⁺⁻]+)+|[\wα-ω]{1,3}[-–][\u4e00-\u9fff]{1,2}/gi,keepw=h=>`<span class="keepw">${h}</span>`;
-const cmpTx=s=>emW(s)<=6?keepw(E(s)):E(s).replace(KEEPW,m=>/[ \u4e00-\u9fff]/.test(m)||m.split(/[-–]/).some(x=>x.length<4)?keepw(m):m);
+// 換行：英文單字與括號不拆開（樣式見 .kxct），六個字以內的短句整句留在同一行；長句裡的中文詞、劑量（6 mg/kg）、
+// 數字加單位（4–6 小時）、T 細胞、維生素 B12、COX-2、Na+–K+–2Cl−、P-醣蛋白 也不拆。放不下時表格自己左右滑
+const KEEPW=/(\d[\d.,–-]* [mμkc]?[gLm]\b(?:\/\w+)*)|(\d[\d.,–-]* ?|[A-Za-zα-ω] |[\wα-ω]{1,3}[-–])?(?:([\u4e00-\u9fff]*維生素)( [A-Z]\d*(?![\wα-ω+–-]))|([\u4e00-\u9fff]+))|([\wα-ω+−⁺⁻]+(?:[-–][\wα-ω+−⁺⁻]+)+)|[A-Za-zα-ω][\wα-ω]*/gi,keepw=h=>`<span class="keepw">${h}</span>`;
+const cmpTx=s=>emW(s)<=6?keepw(E(s)):E(s).replace(KEEPW,(m,dose,pre='',vit,post='',run,hy)=>{
+  const zh=vit||run;if(!zh)return dose||hy?.split(/[-–]/).some(x=>x.length<4)?keepw(m):m;
+  const u=/^\d/.test(pre)&&zh.match(ZHU)?.[0]||'',W=[...u?[u]:[],...u===zh?[]:zhCut(zh.slice(u.length))];
+  W[0]=pre+W[0];W[W.length-1]+=post;return W.map(w=>w.length>1?keepw(w):w).join('')});
+// 中文詞的切法：先認 ZHW 的詞（瀏覽器內建斷詞常切錯的專有名詞，看到新的切錯就加在這裡），其餘用內建斷詞，
+// 切出來的幾段合起來如果是各科「英文名詞對照」裡的名詞（ZHN，載入教材資料時收集）就算一個詞。
+// 內建斷詞不認得的名詞會散成單字：後綴與方位字併到前一個詞，相鄰的單字合成一個詞，剩下的單字併到後面的詞；虛字兩邊可以換行。
+// 不支援斷詞的舊瀏覽器照原本的方式換行
+const ZHW=`腫瘤 腫塊 間質 間隔 中膜 內膜 外膜 內質網 細胞外液 層狀 管腔 賽托利 纖維素原 打了就跑 巨環內酯 頭孢菌素 糖皮質素 竇狀隙 紅球菌 牛乳突瘤 乳突瘤 梭狀桿菌 棒狀桿菌 放線桿菌 曼氏桿菌 巴氏桿菌 綠膿桿菌 分枝桿菌 嗜血桿菌 假單胞菌 麥角固醇 肥大細胞 中毒症 低蛋白血症 血紅素血症 第一世代 肛門囊 頂漿腺 泛白血球 分裂像 有絲分裂相 蛋白聚醣 亨利氏環 上行支 上升支 一個月 粒線體 球蟲 心絲蟲 微絲蟲 孢子絲菌 新孢子蟲症 新孢子蟲 組織漿菌病 有鉤絛蟲 無鉤絛蟲 有鉤囊蟲 無鉤囊蟲 團塊 乙醯膽鹼 蕈毒鹼 血漿素原 體循環 椎間盤 吻合枝 超氧歧化酶 髓過氧化酶 碳酸酐酶 到場 類上皮細胞 腦脊髓炎 腦脊髓膜 非化膿性 米格魯犬 北京犬 喜樂蒂 阿比西尼亞貓 神經膠 神經元 神經源性 神經纖維網 中隔 型別 蜘蛛膜下腔 室管膜 管膜細胞 腔室 啟動子 軟組織 組織學 永久齒 萌出 代用乳 生長豬 腺泡 食因性 副傷寒 白堊色 層板小體 巨細胞 產毒性 鼻中隔 心室中隔 三酸甘油脂 主動脈弓 主動脈 甲基紫 格拉氏病 愛迪生氏病 反芻獸 皮質醇 醛固酮 多系 共濟失調 缺水 關節面 骨軟骨症 肌質 肌凝蛋白 肌動蛋白 菸鹼酸 自由基 續發 繼發 副痘病毒屬 痘病毒 病毒屬 擴及 金絲桃素 附著處 精細胞 公羊 精子團 外包 鞘膜腔 眼瞼腺 瞼板腺 致效劑 超長效 睫狀肌 蹄葉炎 脂溶性 去極化 類鴉片 解充血 顱內壓 眼內壓 內臟痛 非選擇性 雄性激素 抗黴菌藥 第一代 第二代 第三代 第四代 對位 重症 四級銨 天門冬醯胺 病畜 葡萄糖醛酸 動物用 氯酸根 螯合 外陰陰道炎 內生真菌 牛毛草 癌前 有時(?!間)`,ZHN=new Set(),
+  ZHS='性型化炎球腫體症瘤癌劑藥病物菌樣狀形態酶素膜期類系版式區層道蟲帶氏液管質率度量值力灶端面部的內外上下前後時中間側旁',ZHF='與或及和而但並且至於到在為以由從被使對有是呈',
+  ZHU=/^(?:小時|分鐘|個月|[日週月]齡|[天週月年日歲個次倍隻種秒分])(?:[後內前時]|以[上下])?/;   // 數字後面的單位
+let zhSeg,zhX,zhMemo={};
+const zhAdd=d=>{for(const g of Object.values(d.guide||{}))for(const t of g.terms||[])for(const w of String(t[1]).match(/[\u4e00-\u9fff]+/g)||[])if(w.length>1&&w.length<5)ZHN.add(w);zhMemo={}};
+function zhCut(r){
+  if(zhMemo[r])return[...zhMemo[r]];
+  zhSeg??=typeof Intl==='object'&&Intl.Segmenter?new Intl.Segmenter('zh-Hant',{granularity:'word'}):0;
+  if(!zhSeg)return[...r];
+  zhX??=new RegExp(`(${ZHW.split(' ').sort((a,b)=>b.length-a.length).join('|')})`);
+  const S=r.split(zhX).flatMap((x,i)=>i%2?[x]:x?[...zhSeg.segment(x)].flatMap(y=>y.segment==='性的'?['性','的']:[y.segment]):[]),O=[];
+  let st='f';   // 最後一段的狀態：f 虛字、s 只有單字、w 已經成詞
+  // 結尾落單的字併到前一個詞；前一個詞以「的」結尾時改成「的膿」一起換行
+  const tail=end=>{const n=O.length-1,p=O[n-1]||'';if(n<1||O[n].length>1||!end&&st!=='s'||ZHF.includes(p))return;if(p.length>1&&p.endsWith('的'))O.splice(-2,2,p.slice(0,-1),'的'+O[n]);else if(p.length<4)O.push(O.splice(-2).join(''))};
+  for(let i=0;i<S.length;i++){
+    let w=S[i];
+    for(let j=Math.min(S.length,i+4);j>i+1;j--){const t=S.slice(i,j).join('');if(ZHN.has(t)){w=t;i=j-1;break}}
+    const n=O.length-1,one=w.length<2,len=n<0?0:O[n].length;
+    if(one&&ZHF.includes(w)){tail();O.push(w);st='f'}
+    else if(one&&st!=='f'&&len<('性藥'.includes(w)?6:5)&&ZHS.includes(w)&&!O[n].endsWith('的')&&(!O[n].endsWith('性')||'的球菌期時型病症炎'.includes(w))){O[n]+=w;st='w'}
+    else if(one&&st==='s'&&len<4)O[n]+=w;
+    else if(!one&&st==='s'&&len<2&&w.length<5){O[n]+=w;st='w'}
+    else{O.push(w);st=one&&w!=='型'?'s':'w'}
+  }
+  tail(1);zhMemo[r]=O;return[...O];
+}
 // 列標題是「名稱（English）」時，手機上括號裡的英文改放第二行小字、不顯示括號；寬螢幕照原樣
 const cmpTh=s=>{const m=s.match(/^([^（）]+)（([^（）\u4e00-\u9fff]+)）$/);return m?`${cmpTx(m[1])}<small><i>（</i>${cmpTx(m[2])}<i>）</i></small>`:cmpTx(s)};
 const cmpTable=(c,d)=>`<div class="scroll"><table class="tb kxct"><thead><tr>${c.c.map(h=>`<th scope="col"${d&&says(d,h)?' class="me"':''}>${cmpTx(h)}</th>`).join('')}</tr></thead><tbody>${c.r.map(row=>`<tr${d&&says(d,row[0])?' class="me"':''}>${row.map((v,j)=>j?`<td>${cmpTx(v)}</td>`:`<th scope="row">${cmpTh(v)}</th>`).join('')}</tr>`).join('')}</tbody></table></div>${c.n?`<p class="note">${E(c.n)}</p>`:''}`;
+// 手機上只差一點就放得下的比較表：字與欄距縮小一點（.fit）就不必左右滑；縮小後還是放不下的維持原樣
+function fitT(){if(phone.matches)for(const t of $$('.kxct')){const b=t.parentElement,over=()=>b.scrollWidth>b.clientWidth;if(over()){t.classList.add('fit');if(over())t.classList.remove('fit')}}}
+document.fonts?.addEventListener?.('loadingdone',fitT);   // 英文字型晚到時寬度會變
 // w0：標題下方寫出自哪個主題（1 章＋細項、2 只寫細項）；me：目前就在這個主題，不必再寫。op：預設展開前幾張
 const cmpList=(L,w0=1,d,op=0,me='')=>L.length?`<ul class="rep">${L.map((x,j)=>{const o=pg.st.x?.[x.k]??j<op,w=x.t===me?0:w0;return`<li${o?' class="o"':''}><button class="rh" data-a="rx" data-v="${x.k}" aria-expanded="${!!o}"><span class="tx"><b>${E(x.c.t)}</b>${w?`<small>${E(w===1?noNo(TOP[x.t].cn)+'・':'')}${E(TOP[x.t].name)}</small>`:''}</span>${ic('down')}</button>${o?`<div class="rb">${cmpTable(x.c,d)}${w?`<a class="btn sm" href="#ch-${x.t}" data-tab="k">讀「${E(TOP[x.t].name)}」</a>`:''}</div>`:''}</li>`}).join('')}</ul>`:'<p class="mute">沒有符合的比較表。</p>';
 const cmpAll=(kb,ts)=>Object.entries(kb.guide).filter(([t])=>TOP[t]&&(!ts||ts.includes(t))).flatMap(([t,g])=>(g.conf||[]).map((c,j)=>({t,c,k:t+'.'+j})));
@@ -1835,7 +1871,7 @@ const focusKey=()=>{const a=document.activeElement;return a&&view.contains(a)?ke
 function rePop(){if(!popA||popA.isConnected)return;const k=keyOf(popA),e=k&&($(k,view)||$(k));if(e){popA=e;e.setAttribute('aria-expanded','true')}}
 function render(keep){
   if(!M){view.innerHTML=wait('題庫載入中　<span id="bytes"></span>');return}
-  const y=scrollY,k=keep?focusKey():'';cur={L:[],n:0,o:{}};io?.disconnect();view.innerHTML=PAGES[pg.b]();if(pg.b==='change')stackT();chrome();watch();$('#tip').hidden=true;
+  const y=scrollY,k=keep?focusKey():'';cur={L:[],n:0,o:{}};io?.disconnect();view.innerHTML=PAGES[pg.b]();if(pg.b==='change')stackT();else fitT();chrome();watch();$('#tip').hidden=true;
   if(keep){refocus(k);lockDir();scrollTo(0,y);pg.fix?.()}rePop();saveUI();
 }
 const busyEdit=()=>{const a=document.activeElement;return!!(a&&a.matches('input,textarea,select')&&(view.contains(a)||$('#pane').contains(a))||$('.ed',view))};
@@ -2017,7 +2053,7 @@ let kt;const typed=t=>{const go=(ms,f)=>{clearTimeout(kt);kt=setTimeout(f,ms)};
   if(t.id==='kw')go(220,()=>{S.bank.kw=t.value;relist()});
   else if(t.id==='sq')go(110,()=>{pg.st.q=t.value;pg.st.all={};const r=$('#sres');if(r)r.innerHTML=sres()});
   else if(t.id==='dq')go(130,()=>{S.dis.q=t.value;pg.st.n=0;const r=$('#res');if(r)r.innerHTML=wikiRes();saveUI()});
-  else if(t.id==='cq')go(130,()=>{pg.st.cq=t.value;const s=S.learn.sub,l=$('#kxcl');if(l)l.innerHTML=cmpOut(s,cmpFind(s))});
+  else if(t.id==='cq')go(130,()=>{pg.st.cq=t.value;const s=S.learn.sub,l=$('#kxcl');if(l){l.innerHTML=cmpOut(s,cmpFind(s));fitT()}});
   else if(t.id==='pq')go(130,()=>{S.dis.q=t.value;const l=$('#pane .pl');if(l){l.innerHTML=paneRows();paneK=paneKey('wiki')}saveUI()});
   else if(t.id==='prn'){S.pr.n=Math.max(0,parseInt(t.value)||0);const p=pracSet();$('#prgo').textContent=`開始練習 ${p.n} 題`;for(const b of $$('#pop [data-a=prn]'))b.setAttribute('aria-pressed',+b.dataset.v===(p.n===p.mx?0:p.n));saveUI()}
   else if(t.dataset.n){const i=t.dataset.n,m=get('mk',i)||{};put('mk',i,{...m,t:t.value,at:Date.now()});const q=t.closest('.q');if(q)q.dataset.g=sg(i)}

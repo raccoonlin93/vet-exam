@@ -452,8 +452,10 @@ const noDup=(d,v)=>{const h=new Set([d.zh,d.en||''].map(x=>x.trim().toLowerCase(
 const sameEn=d=>!!d.en&&d.en.trim().toLowerCase()===d.zh.trim().toLowerCase(),spOf=d=>d.g&&d.g!=='不分動物'?d.g:'';
 const enShort=d=>{const e=sameEn(d)?'':(d.en||'').split(/[,，;；(（]/)[0].trim(),a=(d.ab||[])[0];return a&&!(e||d.zh).toLowerCase().includes(a.toLowerCase())?(e?e+'，':'')+a:e};
 const mk=(s,q)=>{const i=q?s.toLowerCase().indexOf(q):-1;return i<0?E(s):E(s.slice(0,i))+'<mark>'+E(s.slice(i,i+q.length))+'</mark>'+E(s.slice(i+q.length))};
-const link=(u,t='')=>`<a href="#disease-${u}">${E(uname(u))}</a>${t}`;
-const crumbs=a=>`<nav class="crumb" aria-label="目前位置">${a.map(([h,t],i)=>`${i?ic('right'):''}${h?`<a href="#${h}">${E(t)}</a>`:`<span aria-current="page">${E(t)}</span>`}`).join('')}</nav>`;
+// 名稱用的搜尋標記：先照 cmpTx 切好詞，再標出符合的字
+const mkT=(s,q)=>{const a=q?s.toLowerCase().indexOf(q):-1;let n=0;return a<0?cmpTx(s):cmpTx(s).replace(/<[^>]+>|[^<]+/g,t=>{if(t[0]==='<')return t;const c=t.match(/&#?\w+;|[^]/g),i=Math.max(0,a-n),j=Math.min(c.length,a+q.length-n);n+=c.length;return i<j?`${c.slice(0,i).join('')}<mark>${c.slice(i,j).join('')}</mark>${c.slice(j).join('')}`:t})};
+const link=(u,t='')=>`<a href="#disease-${u}">${cmpTx(uname(u))}</a>${t}`;
+const crumbs=a=>`<nav class="crumb" aria-label="目前位置">${a.map(([h,t],i)=>`${i?ic('right'):''}${h?`<a href="#${h}">${cmpTx(t)}</a>`:`<span aria-current="page">${cmpTx(t)}</span>`}`).join('')}</nav>`;
 /* ───────── 題目元件 ─────────
    一題只有一種標記，完整題目、只看題幹、練習與「顯示答案」都靠清單容器的 class 切換，不必重畫整份清單。
    容器：m-fast 完整題目、m-stem 只看題幹、m-prac 練習作答；sa＝直接顯示答案。
@@ -483,12 +485,12 @@ function card(r,k){
 }
 /* 題目下方的面板，要用到才出現 */
 const box=(t,b,k)=>`<section class="pn"><header><h4>${t}</h4>${ib('pan','x','收起',k)}</header>${b}</section>`;
-const chipU=(u,c='',pre='')=>`<a class="chip ${c}" href="#disease-${u}">${pre?`<small>${pre}</small>`:''}${E(uname(u))}</a>`;
+const chipU=(u,c='',pre='')=>`<a class="chip ${c}" href="#disease-${u}">${pre?`<small>${pre}</small>`:''}<span>${cmpTx(uname(u))}</span></a>`;
 function relChips(r,full){
   const l=(k,c,pre)=>r[k].map(u=>chipU(u,c,pre)).join('');
   return l('P','dis','')+l('S','','次要')+l('D','','鑑別')+l('C','','背景')+(r.O.length+r.M.length?full?l('O','','僅選項')+l('M','','提及'):`<button class="chip" data-a="pan" data-v="op">只在選項出現的 ${r.O.length+r.M.length} 個</button>`:'');
 }
-const tChip=(t,pre='')=>TOP[t]?`<a class="chip" href="#ch-${t}">${pre?`<small>${pre}</small>`:''}${E((pre&&TOP[t].s!=='lab'?SN[TOP[t].s][1]+' ':'')+path(TOP[t]))}</a>`:'';
+const tChip=(t,pre='')=>TOP[t]?`<a class="chip" href="#ch-${t}">${pre?`<small>${pre}</small>`:''}<span>${cmpTx((pre&&TOP[t].s!=='lab'?SN[TOP[t].s][1]+' ':'')+path(TOP[t]))}</span></a>`:'';
 const status=r=>r.ed?'分類是你改過的':!r.v?'分類是舊的關鍵字標記，待校正':r.cf?`分類信心：${r.cf}`:'';   // 六科都逐題校正過，不必每一題再說一次；只留看了有用的狀態
 function panels(r,q,o,m,x){
   const i=r.i,h=[];
@@ -598,8 +600,8 @@ function refBooks(kb,refs){
   const zh=x=>kb.sub!=='pharm'||kb.books[x[0]].lang==='zh'?0:1;
   return[...G].sort((x,y)=>zh(x)-zh(y)).map(([bi,L])=>{
     const b=kb.books[bi],A=L.filter(r=>!r[5]),O=L.filter(r=>r[5]),pp=X=>ppText(b,X.filter(r=>r[3]!=='c').flatMap(r=>r[1])),chs=[...new Set(L.map(r=>{const c=bkCh(b,r[1][0]);return c?chTitle(c):'附錄'}))];
-    const rows=(X,own)=>{const M=new Map;for(const r of X)if(r[4])(M.get(r[4])||M.set(r[4],[]).get(r[4])).push(r);return[...M].map(([t,rs])=>{const r=rs[0],x=r[6]||{},p=own||x.f?pp(rs):'';return`<li${own?' class="o"':''}>${x.f?`<b class="kxfg" lang="en">${E(x.f)}</b>`:''}${E(t)}${r[3]==='r'?'<small>部分支持</small>':r[3]==='c'?`<small>只確認到章節${r[2]?'：'+E(r[2]):''}</small>`:''}${p?`<small>${p}</small>`:''}${x.g||x.n?`<em class="kxnr">${[IMT[x.g],NRT[x.n]].filter(Boolean).join('；')}</em>`:''}</li>`}).join('')},li=rows(A)+rows(O,1);
-    return`<div class="kxb"><p class="kxb1"><b lang="${b.lang==='en'?'en':'zh'}">${E(b.t)}</b><span>${E(b.ed)}</span>${pp(A)?`<em>${pp(A)}</em>`:''}</p><p class="kxb2">${chs.map(E).join('、')}</p>${li?`<ul>${li}</ul>`:''}</div>`}).join('');
+    const rows=(X,own)=>{const M=new Map;for(const r of X)if(r[4])(M.get(r[4])||M.set(r[4],[]).get(r[4])).push(r);return[...M].map(([t,rs])=>{const r=rs[0],x=r[6]||{},p=own||x.f?pp(rs):'';return`<li${own?' class="o"':''}>${x.f?`<b class="kxfg" lang="en">${E(x.f)}</b>`:''}${E(t)}${r[3]==='r'?'<small class="keepw">部分支持</small>':r[3]==='c'?`<small>只確認到章節${r[2]?'：'+E(r[2]):''}</small>`:''}${p?`<small>${p}</small>`:''}${x.g||x.n?`<em class="kxnr">${[IMT[x.g],NRT[x.n]].filter(Boolean).join('；')}</em>`:''}</li>`}).join('')},li=rows(A)+rows(O,1);
+    return`<div class="kxb"><p class="kxb1"><b lang="${b.lang==='en'?'en':'zh'}">${E(b.t)}</b><span>${E(b.ed)}</span>${pp(A)?`<em>${pp(A)}</em>`:''}</p><p class="kxb2">${chs.map(cmpTx).join('、')}</p>${li?`<ul>${li}</ul>`:''}</div>`}).join('');
 }
 // 外部可信資料：來源名稱就是連結；只讀到摘要的另外標明
 const extList=X=>`<ul class="kxe">${X.map(([n,y,u,s])=>{const ab=/^只讀摘要[:：]\s*/.test(s||'');return`<li><p><a href="${E(u)}" target="_blank" rel="noopener noreferrer">${E(n)}</a>${y&&!String(n).includes(String(y))?`<span>${E(y)}</span>`:''}${ab?'<em>只讀到摘要</em>':''}</p>${s?`<p>${E(ab?s.replace(/^只讀摘要[:：]\s*/,''):s)}</p>`:''}</li>`}).join('')}</ul>`;
@@ -678,10 +680,10 @@ function bookToc(s,lang){
       sub=`<div class="co kxbc"><p class="ca">${c.z?`<span class="en" lang="en">${E(c.t)}</span>`:''}<button class="btn sm" data-a="bkq" data-v="${b.u}-${c.n}">看這一章的 ${L.length} 題</button></p>
       ${pgs.length?`<p class="kxbp"><span>建議先讀</span>${pgs.map(([p,k])=>`<button class="kxpg" data-a="bkq" data-v="${b.u}-${c.n}-p${p}">${pgText(b,[p])}<small>${k} 題</small></button>`).join('')}</p>`:''}
       ${kps.length?`<p class="kxbp kxbl"><span>反覆考</span>${kps.map(([k,n])=>`<button class="lk" data-a="kpq" data-v="${k}">${E(kb.kp[k][0])}<small>（${n} 題）</small></button>`).join('')}</p>`:''}
-      ${secs.length?`<ul class="kxbs">${secs.map(({x,j,n})=>`<li class="s${x[0]}"><button data-a="bkq" data-v="${b.u}-${c.n}-${j}"${n?'':' disabled'}><span class="nm">${E(x[1])}</span><small>${x[2]?pgText(b,[x[2]]):''}</small><span class="n">${n||''}</span></button></li>`).join('')}</ul>`:''}
+      ${secs.length?`<ul class="kxbs">${secs.map(({x,j,n})=>`<li class="s${x[0]}"><button data-a="bkq" data-v="${b.u}-${c.n}-${j}"${n?'':' disabled'}><span class="nm">${cmpTx(x[1])}</span><small>${x[2]?pgText(b,[x[2]]):''}</small><span class="n">${n||''}</span></button></li>`).join('')}</ul>`:''}
       ${loose?`<p class="zero">其中 ${loose} 題是依主題歸在這一章，還沒有找到對應的頁碼。</p>`:''}</div>`;
     }
-    return`<li class="br l0${o?' o':''}"><div class="cr"><button class="cx" data-a="opc" data-v="b${b.u}-${c.n}" aria-expanded="${!!o}">${ic('right')}<span class="nm">${E(chTitle(c))}<small class="kxpp">${chPages(b,c)}</small></span><i class="ld"></i><span class="n"><b>${L.length}</b><small>每場 ${avg1(L.length,N)}${tr?.d>0?'，近年變多':tr?.d<0?'，近年變少':''}${dn?`，做過 ${dn}`:''}</small></span></button></div>${sub}</li>`;
+    return`<li class="br l0${o?' o':''}"><div class="cr"><button class="cx" data-a="opc" data-v="b${b.u}-${c.n}" aria-expanded="${!!o}">${ic('right')}<span class="nm">${cmpTx(chTitle(c))}<small class="kxpp">${chPages(b,c)}</small></span><i class="ld"></i><span class="n"><b>${L.length}</b><small>每場 ${avg1(L.length,N)}${tr?.d>0?'，近年變多':tr?.d<0?'，近年變少':''}${dn?`，做過 ${dn}`:''}</small></span></button></div>${sub}</li>`;
   };
   const out=Object.keys(kb.q).filter(i=>ok(i)&&!inb.has(i)),left=RX.filter(r=>r.s===s&&!kb.q[r.i]).length;
   return`<ul class="tl">${b.ch.map(row).join('')}</ul>${out.length?`<p class="zero">${s==='pharm'?`這本書沒有對應章節的題目有 ${out.length} 題（主要是中毒與解毒、維生素與礦物質），請切回「統整目錄」看最後兩章。`:`另外有 ${out.length} 題的解析沒有引用這本書（依據在其他教材或外部資料），請切回「統整目錄」看。`}</p>`:''}${left?`<p class="zero">還有 ${left} 題尚未完成教材查證，沒有列在這裡。</p>`:''}`;
@@ -735,7 +737,7 @@ function knBody(x,o){
   for(const[L,w]of[[x.main,x.rel.length+x.oth.length?'主要考這一條':'歷屆題'],[x.rel,'也用得到這一條，主要考別的'],[x.oth,'其他科也用得到']])if(L.length){hd[n]=`${w}<span>${L.length} 題${L===x.main&&kt?`，${kt}`:''}</span>`;n+=L.length}
   return`<div class="kn2">${!o.full&&x.kp?`<p class="ks1">${emph(x.kp[0],reOf([...new Set(x.L.flatMap(r=>r.P))]))}</p>`:''}
   <div class="kn3">${f||pp.length?`<p class="kxh3">${f?`<span>${f}</span>`:''}${pgChips(kb,pp)}</p>`:''}${iaBtn()}</div>${o.add?.[x.k]?`<div class="ks2"><b>補充</b><ul class="dots kgs">${o.add[x.k].map(t=>`<li>${E(t)}</li>`).join('')}</ul></div>`:''}
-  ${qlist(x.L,{inl:1,sim:x.k,hd})}${kn9(x.k,!o.full&&t&&TOP[t]?`<a class="btn sm" href="#ch-${t}" data-tab="k">讀「${E(TOP[t].name)}」</a>`:'')}</div>`;
+  ${qlist(x.L,{inl:1,sim:x.k,hd})}${kn9(x.k,!o.full&&t&&TOP[t]?`<a class="btn sm" href="#ch-${t}" data-tab="k"><span>讀「${cmpTx(TOP[t].name)}」</span></a>`:'')}</div>`;
 }
 const iaBtn=()=>`<button class="cbtn ia" data-a="ia" aria-pressed="${!!pg.st.ia}">${ic(pg.st.ia?'ey':'eyeo')}<span>${pg.st.ia?'隱藏答案':'顯示答案'}</span></button>`;
 const kn9=(k,x='')=>`<p class="kn9">${x}<button class="btn sm" data-a="kx" data-v="${E(k)}">${ic('up')}收合題目</button></p>`;
@@ -754,13 +756,13 @@ const yq=o=>E(JSON.stringify(o));
 const pracBtn=n=>n?`<button class="btn key" data-a="prac" aria-haspopup="dialog">${ic('prac')}練習作答</button>`:'';
 const noteBtn=id=>`<button class="ib nb" data-a="note" data-v="${id}" aria-pressed="${!!um(id)?.t}" aria-label="我的筆記" title="我的筆記" aria-haspopup="dialog">${ic('pen')}</button>`;
 // 頁首：位置、名稱與英文、題數與場次、收藏、筆記，和一個練習入口
-const pageHead=o=>`<header class="dh">${crumbs(o.cr)}<div class="tt"><h1>${E(o.name)}</h1>${star(um(o.id)?.s,o.id)}${noteBtn(o.id)}</div>${o.en||o.tg?`<p class="tags">${o.en?`<span class="en" lang="en">${E(o.en)}</span>`:''}${o.tg||''}</p>`:''}<div class="hx"><p class="fx">${o.fx}${um(o.id)?.f?`<em class="ff f${um(o.id).f}">${ic(um(o.id).f===1?'flag':'check')}${um(o.id).f===1?'待加強':'熟了'}</em>`:''}${S.yr?yrBtn():''}</p>${pracBtn(o.n)}</div>${o.x||''}</header>`;
+const pageHead=o=>`<header class="dh">${crumbs(o.cr)}<div class="tt"><h1>${cmpTx(o.name)}</h1>${star(um(o.id)?.s,o.id)}${noteBtn(o.id)}</div>${o.en||o.tg?`<p class="tags">${o.en?`<span class="en" lang="en">${cmpTx(o.en)}</span>`:''}${o.tg||''}</p>`:''}<div class="hx"><p class="fx">${o.fx}${um(o.id)?.f?`<em class="ff f${um(o.id).f}">${ic(um(o.id).f===1?'flag':'check')}${um(o.id).f===1?'待加強':'熟了'}</em>`:''}${S.yr?yrBtn():''}</p>${pracBtn(o.n)}</div>${o.x||''}</header>`;
 const ksec=(k,t,b)=>b?`<section class="ks" data-sec="${k}"><h2>${t}</h2>${b}</section>`:'';
 const kgrid=(m,a,z)=>`<div class="kg">${m?`<div class="kgm">${m}</div>`:''}${a?`<aside class="kga">${a}</aside>`:''}${z?`<div class="kgz">${z}</div>`:''}</div>`;
 // 收合的內容要打開才產生；LZ 記下每一塊怎麼畫
 const LZ={},detL=(k,t,f,c='')=>{LZ[k]=f;return det(k,t,pg.st.fo?.[k]?f():'',c)};
 const warn=t=>t?`<div class="kxw"><p><small>知識提醒</small>${E(t)}</p></div>`:'';
-const lks=(L,x='')=>`<p class="lks">${L.map(([h,t,n])=>`<a href="#${h}"${x}>${E(t)}${n?`<small>${n}</small>`:''}</a>`).join('')}</p>`;
+const lks=(L,x='')=>`<p class="lks">${L.map(([h,t,n])=>`<a href="#${h}"${x}>${cmpTx(t)}${n?`\u2060<small>${n}</small>`:''}</a>`).join('')}</p>`;   // \u2060：題數不單獨掉到下一行
 // 一批題目的核心單元與題數，多的在前
 const unitsIn=L=>{const c={};for(const r of L)for(const u of r.P)if(DIS[u])c[u]=(c[u]||0)+1;return Object.entries(c).sort((a,b)=>b[1]-a[1]||cn(b[0])-cn(a[0]))};
 /* 章節細項與知識條目的題目完全相同時（例如「抗病毒藥」），兩邊共用同一份內容；差一題就不算，各自保留。
@@ -840,26 +842,26 @@ function facts(d,all,own,up){
 const factNote=d=>`<p class="note">這一段未逐條對照教科書，以課本與官方答案為準。${d.ty==='law'?'法規與標準的數值依歷年官方答案整理，條文可能已修正，考前請核對現行法規。':''}</p>`;
 /* ── 藥物條目（一種藥只有一個條目，資料在 data/drugs.json） ── */
 const RXF=[['class','分類'],['moa','作用機制'],['use','適應症與用法'],['adverse','不良反應'],['contra','禁忌與注意'],['species','動物種別差異'],['pk','藥物動力學'],['interact','交互作用']];
-const rxBook=x=>`<div class="book">${RXF.filter(([k])=>x[k]?.length).map(([k,t])=>`<section class="sc"><h3>${t}</h3><div>${pts([].concat(x[k]).map(y=>E(y)))}</div></section>`).join('')}</div>${warn(x.update)}`;
+const rxBook=x=>`<div class="book">${RXF.filter(([k])=>x[k]?.length).map(([k,t])=>`<section class="sc"><h3>${t.length>5?zhCut(t).map(w=>keepw(w)).join(''):t}</h3><div>${pts([].concat(x[k]).map(y=>E(y)))}</div></section>`).join('')}</div>${warn(x.update)}`;
 
 /* ── 三、易混淆比較：科目學習的「易混淆比較」和這裡用同一份表格 ── */
 // 換行：英文單字與括號不拆開（樣式見 .kxct），六個字以內的短句整句留在同一行；長句裡的中文詞、劑量（6 mg/kg）、
 // 數字加單位（4–6 小時）、T 細胞、維生素 B12、COX-2、Na+–K+–2Cl−、P-醣蛋白、hydrocortisone＝1 也不拆。放不下時表格自己左右滑。
 // 比較表的標題與小字（cmpList）、沒有表格的科目的比較標題（pairList）也用 cmpTx
-const KEEPW=/(\d[\d.,–-]* [mμkc]?[gLm]\b(?:\/\w+)*|[A-Za-z]+＝\d[\d.]*)|(\d[\d.,–-]* ?|[A-Za-zα-ω] |[\wα-ω]{1,3}[-–])?(?:([\u4e00-\u9fff]*維生素)( [A-Z]\d*(?![\wα-ω+–-]))|([\u4e00-\u9fff]+))|([\wα-ω+−⁺⁻]+(?:[-–][\wα-ω+−⁺⁻]+)+)|[A-Za-zα-ω][\wα-ω]*/gi,keepw=h=>`<span class="keepw">${h}</span>`;
-const cmpTx=s=>emW(s)<=6?keepw(E(s)):E(s).replace(KEEPW,(m,dose,pre='',vit,post='',run,hy)=>{
-  const zh=vit||run;if(!zh)return dose||hy?.split(/[-–]/).some(x=>x.length<4)?keepw(m):m;
+const KEEPW=/(\d[\d.,–-]* [mμkc]?[gLm]\b(?:\/\w+)*|[A-Za-z]+＝\d[\d.]*|[A-Za-z]{2,} ?(?:等(?=）)|[屬科](?![\u4e00-\u9fff])|\d{1,2}(?=）)))|(\d[\d.,–-]* ?|[A-Za-zα-ω] |[\wα-ω]{1,3}[-–])?(?:([\u4e00-\u9fff]*(?:維生素|疱疹))( [A-Z]\d*(?![\wα-ω+–-])(?: ?等(?=）))?)|([\u4e00-\u9fff]+))|([\wα-ω+−⁺⁻]+(?:[-–][\wα-ω+−⁺⁻]+)+)|[A-Za-zα-ω][\wα-ω]*/gi,keepw=(h,c='')=>`<span class="keepw${c}">${h}</span>`;
+const cmpTx=s=>emW(s)<=6?keepw(E(s)):E(s).replace(/第 (?=\d)/g,'第\u00a0').replace(KEEPW,(m,dose,pre='',vit,post='',run,hy)=>{
+  const zh=vit||run;if(!zh)return dose||hy?.split(/[-–]/).some(x=>x.length<4)?keepw(m,dose&&/^[a-z]+[^＝]+$/i.test(m)?' etc':''):m;
   const u=/^\d/.test(pre)&&zh.match(ZHU)?.[0]||'',W=[...u?[u]:[],...u===zh?[]:zhCut(zh.slice(u.length))];
   W[0]=pre+W[0];W[W.length-1]+=post;return W.map(w=>w.length>1?keepw(w):w).join('')});
 // 中文詞的切法：先認 ZHW 的詞（瀏覽器內建斷詞常切錯的專有名詞，看到新的切錯就加在這裡），其餘用內建斷詞，
 // 切出來的幾段合起來如果是各科「英文名詞對照」裡的名詞（ZHN，載入教材資料時收集）就算一個詞。
 // 內建斷詞不認得的名詞會散成單字：後綴與方位字併到前一個詞，相鄰的單字合成一個詞，剩下的單字併到後面的詞；虛字兩邊可以換行。
 // 不支援斷詞的舊瀏覽器照原本的方式換行
-const ZHW=`腫瘤 腫塊 間質 間隔 中膜 內膜 外膜 內質網 細胞外液 層狀 管腔 賽托利 纖維素原 打了就跑 巨環內酯 頭孢菌素 糖皮質素 竇狀隙 紅球菌 牛乳突瘤 乳突瘤 梭狀桿菌 棒狀桿菌 放線桿菌 曼氏桿菌 巴氏桿菌 綠膿桿菌 分枝桿菌 嗜血桿菌 假單胞菌 麥角固醇 肥大細胞 中毒症 低蛋白血症 血紅素血症 第一世代 肛門囊 頂漿腺 泛白血球 分裂像 有絲分裂相 蛋白聚醣 亨利氏環 上行支 上升支 一個月 粒線體 球蟲 心絲蟲 微絲蟲 孢子絲菌 新孢子蟲症 新孢子蟲 組織漿菌病 有鉤絛蟲 無鉤絛蟲 有鉤囊蟲 無鉤囊蟲 團塊 乙醯膽鹼 蕈毒鹼 血漿素原 體循環 椎間盤 吻合枝 超氧歧化酶 髓過氧化酶 碳酸酐酶 到場 類上皮細胞 腦脊髓炎 腦脊髓膜 非化膿性 米格魯犬 北京犬 喜樂蒂 阿比西尼亞貓 神經膠 神經元 神經源性 神經纖維網 中隔 型別 蜘蛛膜下腔 室管膜 管膜細胞 腔室 啟動子 軟組織 組織學 永久齒 萌出 代用乳 生長豬 腺泡 食因性 副傷寒 白堊色 層板小體 巨細胞 產毒性 鼻中隔 心室中隔 三酸甘油脂 主動脈弓 主動脈 甲基紫 格拉氏病 愛迪生氏病 反芻獸 皮質醇 醛固酮 多系 共濟失調 缺水 關節面 骨軟骨症 肌質 肌凝蛋白 肌動蛋白 菸鹼酸 自由基 續發 繼發 副痘病毒屬 痘病毒 病毒屬 擴及 金絲桃素 附著處 精細胞 公羊 精子團 外包 鞘膜腔 眼瞼腺 瞼板腺 致效劑 超長效 睫狀肌 蹄葉炎 脂溶性 去極化 類鴉片 解充血 顱內壓 眼內壓 內臟痛 非選擇性 雄性激素 抗黴菌藥 第一代 第二代 第三代 第四代 對位 重症 四級銨 天門冬醯胺 病畜 葡萄糖醛酸 動物用 氯酸根 螯合 外陰陰道炎 內生真菌 牛毛草 癌前 自然孔 瘤胃 庫欣氏 有機磷(?!酸) 亨利環 抗球蟲藥 外用藥 卡里西病毒 塞內卡病毒 泰國蝦 曲狀桿菌 有時(?!間)`,ZHN=new Set(),
+const ZHW=`腫瘤 腫塊 間質 間隔 中膜 內膜 外膜 內質網 細胞外液 層狀 管腔 賽托利 纖維素原 打了就跑 巨環內酯 頭孢菌素 糖皮質素 竇狀隙 紅球菌 牛乳突瘤 乳突瘤 梭狀桿菌 棒狀桿菌 放線桿菌 曼氏桿菌 巴氏桿菌 綠膿桿菌 分枝桿菌 嗜血桿菌 假單胞菌 麥角固醇 肥大細胞 中毒症 低蛋白血症 血紅素血症 第一世代 肛門囊 頂漿腺 泛白血球 分裂像 有絲分裂相 蛋白聚醣 亨利氏環 上行支 上升支 一個月 粒線體 球蟲 心絲蟲 微絲蟲 孢子絲菌 新孢子蟲症 新孢子蟲 組織漿菌病 有鉤絛蟲 無鉤絛蟲 有鉤囊蟲 無鉤囊蟲 團塊 乙醯膽鹼 蕈毒鹼 血漿素原 體循環 椎間盤 吻合枝 超氧歧化酶 髓過氧化酶 碳酸酐酶 到場 類上皮細胞 腦脊髓炎 腦脊髓膜 非化膿性 米格魯犬 北京犬 喜樂蒂 阿比西尼亞貓 神經膠 神經元 神經源性 神經纖維網 中隔 型別 蜘蛛膜下腔 室管膜 管膜細胞 腔室 啟動子 軟組織 組織學 永久齒 萌出 代用乳 生長豬 腺泡 食因性 副傷寒 白堊色 層板小體 巨細胞 產毒性 鼻中隔 心室中隔 三酸甘油脂 主動脈弓 主動脈 甲基紫 格拉氏病 愛迪生氏病 反芻獸 皮質醇 醛固酮 多系 共濟失調 缺水 關節面 骨軟骨症 肌質 肌凝蛋白 肌動蛋白 菸鹼酸 自由基 續發 繼發 副痘病毒屬 痘病毒 病毒屬 擴及 金絲桃素 附著處 精細胞 公羊 精子團 外包 鞘膜腔 眼瞼腺 瞼板腺 致效劑 超長效 睫狀肌 蹄葉炎 脂溶性 去極化 類鴉片 解充血 顱內壓 眼內壓 內臟痛 非選擇性 雄性激素 抗黴菌藥 第一代 第二代 第三代 第四代 對位 重症 四級銨 天門冬醯胺 病畜 葡萄糖醛酸 動物用 氯酸根 螯合 外陰陰道炎 內生真菌 牛毛草 癌前 自然孔 瘤胃 庫欣氏 有機磷(?!酸) 亨利環 抗球蟲藥 外用藥 卡里西病毒 塞內卡病毒 泰國蝦 曲狀桿菌 流行病學 皮膚學 血液學 細胞學(?!習) 診斷學 感受器 接受器(?!官) 前胃 第四胃 巨環內脂 抗血清素 抗溶纖維蛋白 抗病毒藥 抗膽素性 李斯特菌 李司特桿菌 細胞毒藥物 細胞毒抗生素 腸毒血症 腸毒症(?!候) 非典型 非感染性 副結核 內寄生蟲 外寄生蟲 接觸傳染性 腫頭症 局部用藥物 生物鹼 那加那病 拉克羅斯 尾動幼蟲 囊尾幼蟲 鉤介幼蟲 兒茶酚胺 異常產(?![生物]) 長期在胎 小葉中心性 趾皮炎 血小板數(?![目量]) 伏馬毒素 嗜中性球 嗜酸性球 嗜鹼性球 耳聽道 波多馬克 副流行性感冒 心律失常 檢驗局 檢驗室 食道溝 外分泌 胸膜腔 胺基丁酸 腦下垂體 前葉 後葉 蹄叉 鏡檢法 牛結節疹 副中腎管 血氧分壓 毛母細胞瘤 配醣體 烷化基 脂肪肝 內部膜囊 胞漿素原 單端孢黴 內醯胺 腎膨結線蟲 皮質酮 雄性素 奧耶斯基氏病 滑液囊 毛滴蟲 博德氏菌症 棒狀桿菌症 大腸桿菌症 葡萄酸鋅 鉤端螺旋體 小病毒 對症療法 核苷酸 附紅血球體 內源性 巨大細胞 上呼吸道 下泌尿道 敗血性 獸醫師法 封魏氏病 范康尼氏 血管環 外翻腿 腰麻痺 腦白質 注射部位 離子載體 豬水疱疹 血管擴張劑 馬立克病 咀嚼肌炎 小反芻獸疫 沙門氏菌屬 抗膽鹼素性 第[一二三四五六七八九十]+[章節級] 傳染病學 調劑學 藥效學 實驗鼠 碳青黴烯 氟乙酸鈉 氟甲磺氯黴素 甲狀腺胺酸 苯二甲烴銨 法蘭西斯菌 內外科 可傳播性 生物胺(?!基) 舟狀骨 血紅素尿症 肝脂沉積症 帶絛蟲 血變原蟲 華氏囊 赭麴毒素 住肉胞子蟲 腺病毒 里奧病毒 鼻肺炎 乳酸血症 半月板 組織漿菌症 有時(?!間)`,ZHN=new Set(),
   ZHS='性型化炎球腫體症瘤癌劑藥病物菌樣狀形態酶素膜期類系版式區層道蟲帶氏液管質率度量值力灶端面部的內外上下前後時中間側旁',ZHF='與或及和而但並且至於到在為以由從被使對有是呈',
   ZHU=/^(?:小時|分鐘|個月|[日週月]齡|[天週月年日歲個次倍隻種秒分])(?:[後內前時]|以[上下])?/;   // 數字後面的單位
 let zhSeg,zhX,zhMemo={};
-const zhAdd=d=>{for(const g of Object.values(d.guide||{}))for(const t of g.terms||[])for(const w of String(t[1]).match(/[\u4e00-\u9fff]+/g)||[])if(w.length>1&&w.length<5)ZHN.add(w);zhMemo={}};
+const zhAdd=d=>{for(const g of Object.values(d.guide||{}))for(const t of g.terms||[])for(const w of String(t[1]).match(/[\u4e00-\u9fff]+/g)||[])if(w.length>1&&w.length<5&&w[0]!=='氏')ZHN.add(w);zhMemo={}};
 function zhCut(r){
   if(zhMemo[r])return[...zhMemo[r]];
   zhSeg??=typeof Intl==='object'&&Intl.Segmenter?new Intl.Segmenter('zh-Hant',{granularity:'word'}):0;
@@ -874,7 +876,7 @@ function zhCut(r){
     for(let j=Math.min(S.length,i+4);j>i+1;j--){const t=S.slice(i,j).join('');if(ZHN.has(t)){w=t;i=j-1;break}}
     const n=O.length-1,one=w.length<2,len=n<0?0:O[n].length;
     if(one&&ZHF.includes(w)){tail();O.push(w);st='f'}
-    else if(one&&st!=='f'&&len<('性藥'.includes(w)?6:5)&&ZHS.includes(w)&&!O[n].endsWith('的')&&(!O[n].endsWith('性')||'的球菌期時型病症炎'.includes(w))){O[n]+=w;st='w'}
+    else if(one&&st!=='f'&&len<('症病類量'.includes(w)?8:'性藥'.includes(w)?6:5)&&ZHS.includes(w)&&!O[n].endsWith('的')&&(!O[n].endsWith('性')||'的球菌期時型病症炎'.includes(w))){O[n]+=w;st='w'}
     else if(one&&st==='s'&&len<4)O[n]+=w;
     else if(!one&&st==='s'&&len<2&&w.length<5){O[n]+=w;st='w'}
     else{O.push(w);st=one&&w!=='型'?'s':'w'}
@@ -941,8 +943,8 @@ function bookSec(s,id,ts,L){
   const kb=KB[s],one=ts.length===1&&!!TOP[id],m=+id.split('-')[1],G=ts.map(t=>kb.guide[t]).filter(Boolean),stc={};for(const i of L)if(kb.q[i])stc[kb.q[i][0]]=(stc[kb.q[i][0]]||0)+1;
   const rows=bookTop(kb.books.map(b=>{
     const rd=one?G.flatMap(g=>(g.read||[]).filter(x=>x[0]===b.i)):[],pgs=topPg(kb,b,L,one?4:5),c=(b.same[m]||[]).map(x=>b.byN[x]);if(!rd.length&&!pgs.length&&(kb.books.length>2||!c.length))return[0,''];
-    return[cites(kb,b,L),bookRow(b,rd.length?`${[...new Set(rd.map(x=>bkCh(b,x[1][0])).filter(Boolean).map(chTitle))].map(E).join('、')}　<em>${pgText(b,[...new Set(rd.flatMap(x=>x[1]))])}</em>`:c.length===1?`${E(chTitle(c[0]))}　<em>${chPages(b,c[0])}</em>`:c.length?`第 ${rng(c.map(x=>x.n))} 章`:'',pgs.length?'<span>考題最常引用</span>'+pgs.map(([p,k])=>pgBtn(b,p,k,`data-a="bkq" data-v="${b.u}-0-p${p}" data-t="${id}"`)).join(''):'')]}));
-  const more=()=>`${one?kb.books.map(b=>{const rd=G.flatMap(g=>(g.read||[]).filter(x=>x[0]===b.i));return rd.length?`<h3>${E(b.s)}</h3><ul class="kxrl">${rd.map(([,ps,w])=>{const c=bkCh(b,ps[0]);return`<li><b>${pgText(b,ps)}</b><span>${c?E(chTitle(c)):''}</span><p>${E(w)}</p></li>`}).join('')}</ul>`:''}).join(''):`<p class="kxcb">${chBooks(id)}</p>`}<p class="note">每題的查證狀態：</p><p class="fx kxgt">${stRow(stc)}</p>`;
+    return[cites(kb,b,L),bookRow(b,rd.length?`${[...new Set(rd.map(x=>bkCh(b,x[1][0])).filter(Boolean).map(chTitle))].map(cmpTx).join('、')}　<em>${pgText(b,[...new Set(rd.flatMap(x=>x[1]))])}</em>`:c.length===1?`${cmpTx(chTitle(c[0]))}　<em>${chPages(b,c[0])}</em>`:c.length?`第 ${rng(c.map(x=>x.n))} 章`:'',pgs.length?'<span>考題最常引用</span>'+pgs.map(([p,k])=>pgBtn(b,p,k,`data-a="bkq" data-v="${b.u}-0-p${p}" data-t="${id}"`)).join(''):'')]}));
+  const more=()=>`${one?kb.books.map(b=>{const rd=G.flatMap(g=>(g.read||[]).filter(x=>x[0]===b.i));return rd.length?`<h3>${E(b.s)}</h3><ul class="kxrl">${rd.map(([,ps,w])=>{const c=bkCh(b,ps[0]);return`<li><b>${pgText(b,ps)}</b><span>${c?cmpTx(chTitle(c)):''}</span><p>${E(w)}</p></li>`}).join('')}</ul>`:''}).join(''):`<p class="kxcb">${chBooks(id)}</p>`}<p class="note">每題的查證狀態：</p><p class="fx kxgt">${stRow(stc)}</p>`;
   const figs=one?G.flatMap(g=>g.figs||[]):[];
   return ksec('book','教材閱讀位置',rows&&`${rows}<p class="note">${PGN(s)}</p>${figs.length?detL('fg',`優先看的圖表（${figs.length}）`,()=>`<ul class="kxrl kxfl">${figs.map(([bi,f,ps,w])=>{const b=kb.books[bi];return`<li><b lang="en">${E(f)}</b><span>${E(b.s)}　${pgText(b,ps)}</span><p>${E(w)}</p></li>`}).join('')}</ul><p class="note">和歷屆考題直接相關的表格、圖片與圖說。圖表編號以手上的版次為準。</p>`):''}${detL('bkm','詳細閱讀說明與查證統計',more)}`);
 }
@@ -951,9 +953,9 @@ const citePg=(kb,b,L,p)=>p.length?'<span>考題最常引用</span>'+p.map(([x,k]
 function unitBooks(d,all,rx){
   if(rx){const kb=KB.pharm,Q=all.filter(r=>r.s==='pharm').map(r=>r.i);if(!rx.refs.length&&!rx.x?.length)return'';
     const G=new Map;for(const r of rx.refs)(G.get(r[0])||G.set(r[0],[]).get(r[0])).push(r);
-    const rows=[...G].sort((x,y)=>(kb.books[x[0]].lang==='zh'?0:1)-(kb.books[y[0]].lang==='zh'?0:1)).map(([bi,L])=>{const b=kb.books[bi],by={};for(const r of L){const c=bkCh(b,r[1][0]);(by[c?chTitle(c):'附錄']??=[]).push(...r[1])}return bookRow(b,Object.entries(by).map(([c,ps])=>`${E(c)}　<em>${pgText(b,ps)}</em>`).join('<br>'),citePg(kb,b,Q,topPg(kb,b,Q,4)))}).join('');
+    const rows=[...G].sort((x,y)=>(kb.books[x[0]].lang==='zh'?0:1)-(kb.books[y[0]].lang==='zh'?0:1)).map(([bi,L])=>{const b=kb.books[bi],by={};for(const r of L){const c=bkCh(b,r[1][0]);(by[c?chTitle(c):'附錄']??=[]).push(...r[1])}return bookRow(b,Object.entries(by).map(([c,ps])=>`${cmpTx(c)}　<em>${pgText(b,ps)}</em>`).join('<br>'),citePg(kb,b,Q,topPg(kb,b,Q,4)))}).join('');
     return ksec('book','教材閱讀位置',`${rows||'<p class="mute">兩本教材都沒有這個藥的專屬段落。</p>'}${rows?`<p class="note">${PGN('pharm')}</p>`:''}${detL('bkm','詳細引用與查證說明',()=>`<p class="fx kxgt"><span class="kxst kxs-${KST[rx.st][1]}">${KST[rx.st][0]}</span></p><p class="note">${KSW[rx.st]}。</p>${rx.refs.length?refBooks(kb,rx.refs):''}${rx.x?.length?`<h3>外部可信資料</h3>${extList(rx.x)}`:''}`)}`)}
-  const h=bookTop(KBS.filter(s=>KB[s]).flatMap(s=>{const L=all.filter(r=>r.s===s).map(r=>r.i),kb=KB[s];return kb.books.map(b=>{const p=topPg(kb,b,L,4);return p.length?[cites(kb,b,L),bookRow(b,[...new Set(p.map(x=>bkCh(b,x[0])).filter(Boolean).map(chTitle))].map(E).join('、'),citePg(kb,b,L,p))]:[0,'']})}));
+  const h=bookTop(KBS.filter(s=>KB[s]).flatMap(s=>{const L=all.filter(r=>r.s===s).map(r=>r.i),kb=KB[s];return kb.books.map(b=>{const p=topPg(kb,b,L,4);return p.length?[cites(kb,b,L),bookRow(b,[...new Set(p.map(x=>bkCh(b,x[0])).filter(Boolean).map(chTitle))].map(cmpTx).join('、'),citePg(kb,b,L,p))]:[0,'']})}));
   return ksec('book','教材閱讀位置',h&&h+`<p class="note">${PGN('')}</p>`);
 }
 
@@ -1031,17 +1033,17 @@ function modeUI(){
 /* ───────── 分類說明與修改 ───────── */
 // 為什麼這樣分：每個層級的意思＋這題的備註＋校正前的標記
 function why(r){
-  const w=WHY?.[r.i],was=OLD&&(OLD[r.i]||[[],[]]),l=LV.filter(([k])=>r[k].length).map(([k,n,t])=>`<dt>${n}</dt><dd>${r[k].map(u=>E(uname(u))+(r.rc?.[u]&&r.b[k].includes(u)?`（信心：${r.rc[u]}）`:'')).join('、')}<small>${t}</small></dd>`).join('');
+  const w=WHY?.[r.i],was=OLD&&(OLD[r.i]||[[],[]]),l=LV.filter(([k])=>r[k].length).map(([k,n,t])=>`<dt>${n}</dt><dd>${r[k].map(u=>cmpTx(uname(u))+(r.rc?.[u]&&r.b[k].includes(u)?`（信心：${r.rc[u]}）`:'')).join('、')}<small>${t}</small></dd>`).join('');
   // 其他章節是怎麼來的：核心單元在那一科就屬於這一章，或逐題指定
-  const by=(k,t)=>{const u=r.P.find(u=>DIS[u].tp?.includes(t));return!r.b[k].includes(t)?'你加的':u?`核心單元「${E(uname(u))}」在${SN[TOP[t].s][1]}屬於這一章`:'逐題指定'},c=[['T','也屬於'],['U','次要章節']].map(([k,n])=>r[k].map(t=>`<dt>${n}</dt><dd>${E(topKey(TOP[t]))}<small>${by(k,t)}</small></dd>`).join('')).join(''),og=orgs(r).map(k=>M.organs[k]).join('、');
-  return`<dl class="why">${c}${og?`<dt>器官系統</dt><dd>${og}</dd>`:''}${l||'<dt>單元</dt><dd>沒有對應的單元</dd>'}${w?.X?`<dt>移除</dt><dd>${w.X.map(uname).map(E).join('、')}<small>舊標記是關鍵字誤判，題目沒有考到</small></dd>`:''}${w?.n?`<dt>備註</dt><dd>${E(w.n)}</dd>`:''}${r.v&&was?`<dt>校正前</dt><dd>主角 ${was[0].map(uname).map(E).join('、')||'無'}；提及 ${was[1].map(uname).map(E).join('、')||'無'}</dd>`:''}</dl><p class="note">灰字是各層級共用的定義。</p>`;
+  const by=(k,t)=>{const u=r.P.find(u=>DIS[u].tp?.includes(t));return!r.b[k].includes(t)?'你加的':u?`核心單元「${E(uname(u))}」在${SN[TOP[t].s][1]}屬於這一章`:'逐題指定'},c=[['T','也屬於'],['U','次要章節']].map(([k,n])=>r[k].map(t=>`<dt>${n}</dt><dd>${cmpTx(topKey(TOP[t]))}<small>${by(k,t)}</small></dd>`).join('')).join(''),og=orgs(r).map(k=>M.organs[k]).join('、');
+  return`<dl class="why">${c}${og?`<dt>器官系統</dt><dd>${og}</dd>`:''}${l||'<dt>單元</dt><dd>沒有對應的單元</dd>'}${w?.X?`<dt>移除</dt><dd>${w.X.map(uname).map(cmpTx).join('、')}<small>舊標記是關鍵字誤判，題目沒有考到</small></dd>`:''}${w?.n?`<dt>備註</dt><dd>${E(w.n)}</dd>`:''}${r.v&&was?`<dt>校正前</dt><dd>主角 ${was[0].map(uname).map(cmpTx).join('、')||'無'}；提及 ${was[1].map(uname).map(cmpTx).join('、')||'無'}</dd>`:''}</dl><p class="note">灰字是各層級共用的定義。</p>`;
 }
 function fillLists(){if($('#dislist').childElementCount)return;$('#dislist').innerHTML=DL.map(d=>`<option value="${E(d.zh)}">`).join('');$('#toplist').innerHTML=M.topics.map(t=>`<option value="${E(topKey(t))}">`).join('')}
 function editor(r){
   fillLists();if(r.v&&!(WHY&&OLD))Promise.all([lazy('why'),lazy('old')]).then(()=>{if(pg.op[r.i]?.ed&&!busyEdit())redraw(r.i)});
   const G=[];for(const c of Object.values(CHAP))if(c.s===r.s)for(const t of c.topics){const n=inSec(t)?c.name+' › '+t.gn:c.name;if(G.at(-1)?.n!==n)G.push({n,t:[]});G.at(-1).t.push(t)}
-  const i=r.i,ch=(k,n)=>r[k].map(t=>`<button class="chip rm" data-a="delc" data-k="${k}" data-v="${t}" aria-label="移除${n}：${E(topKey(TOP[t]))}"><small>${n}</small>${E(topKey(TOP[t]))}${ic('x')}</button>`).join(''),lvs=(u,l)=>sel(`data-lv="${i}" data-u="${u}" aria-label="${E(uname(u))} 的關聯層級"`,LV.filter(x=>x[0]!=='M'||l==='M').map(x=>opt(x[0],x[1],l)).join('')+'<option value="">移除</option>');
-  const rel=[...ALL].flatMap(l=>r[l].map(u=>`<li><span>${E(DIS[u].zh)}</span>${lvs(u,l)}</li>`)).join(''),h=P.ov[i]?.h||[];
+  const i=r.i,ch=(k,n)=>r[k].map(t=>`<button class="chip rm" data-a="delc" data-k="${k}" data-v="${t}" aria-label="移除${n}：${E(topKey(TOP[t]))}"><small>${n}</small><span>${cmpTx(topKey(TOP[t]))}</span>${ic('x')}</button>`).join(''),lvs=(u,l)=>sel(`data-lv="${i}" data-u="${u}" aria-label="${E(uname(u))} 的關聯層級"`,LV.filter(x=>x[0]!=='M'||l==='M').map(x=>opt(x[0],x[1],l)).join('')+'<option value="">移除</option>');
+  const rel=[...ALL].flatMap(l=>r[l].map(u=>`<li><span>${cmpTx(DIS[u].zh)}</span>${lvs(u,l)}</li>`)).join(''),h=P.ov[i]?.h||[];
   return`<div class="ed"><h5>為什麼這樣分</h5>${why(r)}
   <h5>修改分類</h5><p class="note">改了之後，章節和單元的題數會一起更新。你的修改優先，以後重新校正也不會蓋掉。</p>
   <label class="lb" for="et-${i}">主要章節</label>${sel(`id="et-${i}" data-et="${i}"`,G.map(g=>`<optgroup label="${E(g.n)}">${g.t.map(t=>opt(t.id,t.name,r.t)).join('')}</optgroup>`).join(''))}
@@ -1079,7 +1081,7 @@ const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floo
 function practice(){
   const r=run();if(!r?.ids?.length)return`<div class="in narrow pr"><h1 class="prt">練習</h1><div class="empty"><p>目前沒有進行中的練習。</p><a class="btn key" href="#learn">從科目學習開始</a></div></div>`;
   pg.run=1;const L=r.ids.map(i=>BY[i]).filter(Boolean),a=runA(r);for(const i in a)live[i]??=a[i];
-  return`<div class="in narrow pr"><h1 class="prt">${E(r.t)}</h1>${runBar()}<div id="runq">${runBody(L,r)}</div></div>`;
+  return`<div class="in narrow pr"><h1 class="prt">${cmpTx(r.t)}</h1>${runBar()}<div id="runq">${runBody(L,r)}</div></div>`;
 }
 function runBar(){const r=run(),a=Object.entries(runA(r)),n=a.length,k=a.filter(([i,v])=>TXT[i]?isOk(TXT[i],v):!!get('ans',i)?.k).length;return`<div class="runbar" id="runbar"><p><b>${n}</b>／${r.ids.length} 題${n?`<span class="mute">答對 ${k}</span>`:''}</p>${seg('one','作答方式',[[1,'逐題'],[0,'連續']],S.one?1:0)}${ib('aa','aa','閱讀設定','',' aria-haspopup="dialog"')}${mt(n/r.ids.length,'w')}</div>`}
 function runBody(L,r){
@@ -1119,8 +1121,8 @@ const unitH=h=>h?.startsWith('disease-')?h.slice(8):h?.startsWith('ch-')?twins()
 function home(){
   const L=lastL(),x=L[0],rec=suggest(unitH(x?.h)),A=recs('ans',()=>1),bad=A.filter(y=>!y[1].k).length,td=todoN(A);
   return`<div class="in home"><h1 class="vh">獸醫國考考點庫</h1>${seekHTML()}
-  ${x?`<section class="hc"><h2>繼續上次學習</h2><div class="hc1"><div class="tx"><p class="hw1">${E(x.w)}</p><p class="hn">${contA(x,'',E(x.t))}</p><p class="mute">${lastD(x)}・${ago(x.at)}</p></div>${contA(x,'btn key',x.h==='practice'?'繼續練習':'繼續')}</div>
-  ${L.length>1?det('hist','其他最近閱讀',`<ul class="ix">${L.slice(1,6).map(y=>`<li><a href="#${y.h}" data-c="1"><span class="tx"><b>${E(y.t)}</b><small>${E(y.w)}</small></span><span class="ty">${ago(y.at)}</span></a></li>`).join('')}</ul><a class="lk mr" href="#review-recent">看完整紀錄</a>`):''}</section>`:''}
+  ${x?`<section class="hc"><h2>繼續上次學習</h2><div class="hc1"><div class="tx"><p class="hw1">${cmpTx(x.w)}</p><p class="hn">${contA(x,'',cmpTx(x.t))}</p><p class="mute">${lastD(x)}・${ago(x.at)}</p></div>${contA(x,'btn key',x.h==='practice'?'繼續練習':'繼續')}</div>
+  ${L.length>1?det('hist','其他最近閱讀',`<ul class="ix">${L.slice(1,6).map(y=>`<li><a href="#${y.h}" data-c="1"><span class="tx"><b>${cmpTx(y.t)}</b><small>${cmpTx(y.w)}</small></span><span class="ty">${ago(y.at)}</span></a></li>`).join('')}</ul><a class="lk mr" href="#review-recent">看完整紀錄</a>`):''}</section>`:''}
   ${rec?`<section class="rec" id="rec">${recHTML(rec,!x)}</section>`:''}
   <section><h2>六科學習</h2><nav class="s6" aria-label="六科">${SUB.map(s=>`<a href="#learn-${s[0]}" class="s-${s[0]}">${s[1]}</a>`).join('')}</nav></section>
   ${bad||td.k||td.u?`<section><h2>待複習</h2><ul class="menu">${td.k||td.u?`<li><a href="#review-kp">${ic('toc')}<span class="tx"><b>待複習知識</b><small>${td.d}</small></span><span class="n">${td.n}</span>${ic('right')}</a></li>`:''}${bad?`<li><a href="#review-wrong">${ic('wrong')}<span class="tx"><b>錯題本</b><small>上次答錯，再次答對就移出</small></span><span class="n"><b>${nf(bad)}</b> 題</span>${ic('right')}</a></li>`:''}</ul></section>`:''}</div>`;
@@ -1140,7 +1142,7 @@ function suggest(ex){
   if(!L.length)return null;const pers=L[0].own,n=Math.min(pers?8:12,L.length),x=L[((pers?0:Math.floor(now/day))+skip)%n];
   x.why=x.flag?'你標了待加強':x.b>1?`最近答錯 ${x.b} 題`:x.t?`上次讀是${ago(x.t)}`:x.k5>=e5.length*.6?`近 ${e5.length} 場考了 ${x.k5} 場，還沒讀過`:'常考，還沒讀過';return x;
 }
-const recHTML=(x,k)=>{const u=`href="#disease-${x.d.id}" data-tab="k"${x.c.own<x.c.all?' data-own="1"':''}`;return`<h2>今日建議</h2><div class="hc1"><div class="tx"><p class="hn"><a ${u}>${E(uname(x.d.id))}</a></p><p class="mute">${x.why}</p></div><div class="acts"><a class="btn${k?' key':''}" ${u}>閱讀</a><button class="btn" data-a="run5" data-v="${x.d.id}">做 5 題</button><button class="btn pl" data-a="skip">換一個</button></div></div>`};
+const recHTML=(x,k)=>{const u=`href="#disease-${x.d.id}" data-tab="k"${x.c.own<x.c.all?' data-own="1"':''}`;return`<h2>今日建議</h2><div class="hc1"><div class="tx"><p class="hn"><a ${u}>${cmpTx(uname(x.d.id))}</a></p><p class="mute">${x.why}</p></div><div class="acts"><a class="btn${k?' key':''}" ${u}>閱讀</a><button class="btn" data-a="run5" data-v="${x.d.id}">做 5 題</button><button class="btn pl" data-a="skip">換一個</button></div></div>`};
 
 /* ───────── 全站搜尋 ───────── */
 // 名稱、縮寫、別名完全相同 > 名稱開頭 > 別名開頭 > 名稱含有 > 英文字首 > 別名含有 > 相關詞；同分看題數，疾病優先
@@ -1158,7 +1160,7 @@ function findUnits(q){
 const findCh=q=>{const T=tcount(),A=[];for(const o of[CHAP,SEC,TOP])for(const k in o){const n=o[k];if(o===TOP&&n.g&&!inSec(n))continue;const z=n.name.toLowerCase(),e=o===CHAP?(n.en||'').toLowerCase():'',s=noNo(z)===q?5:noNo(z).startsWith(q)?4:z.includes(q)?3:e.includes(q)&&q.length>2?2:0;if(s)A.push({k,s,n:T[k]?.n||0})}return A.sort((a,b)=>b.s-a.s||b.n-a.n)};
 const findK=q=>{const G={};for(const r of RX)if(r.p&&(!r.kp||r.ed&&r.p!==r.b.p)&&r.p.toLowerCase().includes(q))(G[r.k||r.i]??=[]).push(r);return Object.entries(G).map(([k,a])=>({k,a:a.sort(byNew),e:new Set(a.map(r=>r.e)).size})).sort((a,b)=>b.e-a.e||b.a.length-a.a.length)};
 function searchPage(){return`<div class="in srch"><h1 class="vh">搜尋</h1><div class="sbar"><label class="sbox">${ic('search')}<input type="search" id="sq" value="${E(pg.st.q||'')}" placeholder="疾病、英文縮寫、藥物、觀念或題目內容" aria-label="全站搜尋" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>${yrBtn()}</div><div id="sres">${sres()}</div></div>`}
-const urow=(d,q,n)=>`<li><a href="#disease-${d.id}" data-tab="k"><span class="tx"><b>${mk(d.zh,q)}</b><small lang="en">${mk(enShort(d),q)}</small></span><span class="ty">${kindOf(d)}</span><span class="n">${n}<em> 題</em></span></a></li>`;
+const urow=(d,q,n)=>`<li><a href="#disease-${d.id}" data-tab="k"><span class="tx"><b>${mkT(d.zh,q)}</b><small lang="en">${mkT(enShort(d),q)}</small></span><span class="ty">${kindOf(d)}</span><span class="n">${n}<em> 題</em></span></a></li>`;
 function sres(){
   const q=(pg.st.q||'').trim().toLowerCase(),all=pg.st.all||{};
   if(!q){const v=visits().filter(x=>hName(x.h)).slice(0,8);return`${S.sq.length?`<section><h2>最近搜尋</h2><div class="chips">${S.sq.map(x=>`<button class="chip" data-a="sqs" data-v="${E(x)}">${E(x)}</button>`).join('')}<button class="lk" data-a="sqc">清除</button></div></section>`:''}${v.length?`<section><h2>最近閱讀</h2>${lks(v.map(x=>[x.h,hName(x.h)]))}</section>`:''}<p class="note">可以輸入中文、英文或縮寫，例如「心絲蟲」「FIP」「enrofloxacin」。</p>`}
@@ -1166,11 +1168,11 @@ function sres(){
   for(const s of KBS)if(!KB[s])loadKB(s).then(()=>{const e=$('#sres');if(e&&pg.b==='search')e.innerHTML=sres()},()=>{});
   const sec=(k,t,L,f,lim,cls='ul')=>L.length?`<section><h2>${t}<span>${nf(L.length)}</span></h2><ul class="${cls}">${L.slice(0,all[k]?200:lim).map(f).join('')}</ul>${L.length>lim&&!all[k]?`<button class="lk mr" data-a="sall" data-v="${k}">看全部 ${nf(L.length)} 個</button>`:''}</section>`:'';
   return(best?bestHTML(best,q):'')+sec('a',best?'其他疾病與病症':'疾病與病症',A,x=>urow(x.d,q,C[x.d.id].all),5)+sec('b','藥物、病原、檢驗與觀念',B,x=>urow(x.d,q,C[x.d.id].all),5)
-   +sec('c','科目與章節',[...sj.map(s=>({j:s})),...T],x=>x.j?`<li><a href="#learn-${x.j[0]}"><span class="tx"><b>${x.j[2]}</b><small>科目學習</small></span></a></li>`:`<li><a href="#ch-${x.k}" data-tab="k"><span class="tx"><b>${mk(node(x.k).name,q)}</b><small>${E([SN[node(x.k).s][1],...chain(x.k).slice(0,-1).map(y=>noNo(node(y).name))].join(' › '))}</small></span><span class="n">${x.n}<em> 題</em></span></a></li>`,4)
+   +sec('c','科目與章節',[...sj.map(s=>({j:s})),...T],x=>x.j?`<li><a href="#learn-${x.j[0]}"><span class="tx"><b>${x.j[2]}</b><small>科目學習</small></span></a></li>`:`<li><a href="#ch-${x.k}" data-tab="k"><span class="tx"><b>${mkT(node(x.k).name,q)}</b><small>${cmpTx([SN[node(x.k).s][1],...chain(x.k).slice(0,-1).map(y=>noNo(node(y).name))].join(' › '))}</small></span><span class="n">${x.n}<em> 題</em></span></a></li>`,4)
    // 對照過教材的知識點直接開到所屬章節的那一條；其他科的考點列出題目
-   +sec('kp','考過的知識',KP,x=>{const y=know('K'+x.k),t=kpTop(x.k);return`<li><a href="#ch-${t}" data-tab="k" data-kx="K${x.k}"><span class="tx"><b>${mk(x.v[0],q)}</b><small>${SN[x.s][1]}　${E(TOP[t]?.name||'')}</small></span><span class="n">${knN(y)}</span></a></li>`},4,'ul kpl')
+   +sec('kp','考過的知識',KP,x=>{const y=know('K'+x.k),t=kpTop(x.k);return`<li><a href="#ch-${t}" data-tab="k" data-kx="K${x.k}"><span class="tx"><b>${mk(x.v[0],q)}</b><small>${SN[x.s][1]}　${cmpTx(TOP[t]?.name||'')}</small></span><span class="n">${knN(y)}</span></a></li>`},4,'ul kpl')
    +sec('k',KP.length?'其他科的考點':'考點',K,x=>`<li><button data-a="kgo" data-v="${E(x.k)}" data-ids="${x.a.length>1?'':x.a[0].i}"><span class="tx"><b>${mk(x.a.find(r=>r.p.toLowerCase().includes(q)).p,q)}</b><small>${[...new Set(x.a.map(r=>SN[r.s][1]))].join('、')}</small></span><span class="n">${x.e>1?`考過 ${x.e} 場`:`${x.a.length} 題`}</span></button></li>`,4)
-   +sec('bk','教材章節',BK,x=>`<li><button data-a="bkq" data-v="${x.b.u}-${x.c.n}${x.j<0?'':'-'+x.j}"><span class="tx"><b>${mk(x.j<0?chTitle(x.c):x.c.sec[x.j][1],q)}</b><small>${E(x.b.s)}${x.j<0?'':' › '+E(chTitle(x.c))}　${x.j<0?chPages(x.b,x.c):pgText(x.b,[x.c.sec[x.j][2]])}</small></span><span class="n">${x.n}<em> 題</em></span></button></li>`,4)
+   +sec('bk','教材章節',BK,x=>`<li><button data-a="bkq" data-v="${x.b.u}-${x.c.n}${x.j<0?'':'-'+x.j}"><span class="tx"><b>${mkT(x.j<0?chTitle(x.c):x.c.sec[x.j][1],q)}</b><small>${E(x.b.s)}${x.j<0?'':' › '+cmpTx(chTitle(x.c))}　${x.j<0?chPages(x.b,x.c):pgText(x.b,[x.c.sec[x.j][2]])}</small></span><span class="n">${x.n}<em> 題</em></span></button></li>`,4)
    +`<section id="qhit">${qhit(q)}</section>`;
 }
 // 題目內容：文字檔還沒載完就先載，載完補上
@@ -1189,12 +1191,12 @@ const hitSum=c=>[...HO].filter(k=>c[k]).map(k=>`${HIT[k]} ${nf(c[k])} 題`).join
 const plain0=s=>s.replace(/\s+/g,' ');
 function bestHTML(d,q){
   const c=counts()[d.id],kids=KID[d.id]||[],ups=[...new Set((d.up||[]).map(to))].filter(u=>DIS[u]&&u!==d.id),n=c.all,rel=(d.rel||[]).filter(x=>DIS[x[0]]).slice(0,4);
-  return`<section class="best"><h2>最符合</h2><div class="bh"><p class="bn"><a href="#disease-${d.id}" data-tab="k">${mk(d.zh,q)}</a></p>${star(um(d.id)?.s,d.id)}</div>${sameEn(d)||!d.en?'':`<p class="en" lang="en">${mk(d.en,q)}</p>`}<p class="fx"><span>${kindOf(d)}</span>${n?fxN(n,c.ba,1):`<span>${yl()}沒有以它為核心的考題</span>`}</p>
+  return`<section class="best"><h2>最符合</h2><div class="bh"><p class="bn"><a href="#disease-${d.id}" data-tab="k">${mkT(d.zh,q)}</a></p>${star(um(d.id)?.s,d.id)}</div>${sameEn(d)||!d.en?'':`<p class="en" lang="en">${mk(d.en,q)}</p>`}<p class="fx"><span>${kindOf(d)}</span>${n?fxN(n,c.ba,1):`<span>${yl()}沒有以它為核心的考題</span>`}</p>
   <div class="acts"><a class="btn key" href="#disease-${d.id}" data-tab="k">讀重點</a>${n?`<a class="btn" href="#disease-${d.id}" data-tab="q">看 ${n} 題考題</a>`:''}</div>
   ${ups.length?`<p class="mute">屬於 ${ups.map(u=>link(u)).join('、')}</p>`:''}${kids.length?`<h3>底下的單元</h3>${tree(kids,0)}`:''}${rel.length?`<p class="rl1"><span class="mute">相關但不同：</span>${rel.map(([u,k])=>`${link(u)}<small>（${E(k)}）</small>`).join('、')}</p>`:''}</section>`;
 }
 // 上下層單元的目錄
-const tree=(ids,lv)=>`<ul class="tree">${ids.map(u=>[u,cn(u)]).sort((a,b)=>b[1]-a[1]).map(([u,n])=>`<li><a href="#disease-${u}" data-tab="k"><span>${E(uname(u))}</span><i class="ld"></i><span class="n">${n}</span></a>${KID[u]&&lv<3?tree(KID[u],lv+1):''}</li>`).join('')}</ul>`;
+const tree=(ids,lv)=>`<ul class="tree">${ids.map(u=>[u,cn(u)]).sort((a,b)=>b[1]-a[1]).map(([u,n])=>`<li><a href="#disease-${u}" data-tab="k"><span>${cmpTx(uname(u))}</span><i class="ld"></i><span class="n">${n}</span></a>${KID[u]&&lv<3?tree(KID[u],lv+1):''}</li>`).join('')}</ul>`;
 
 /* ───────── 科目學習 ─────────
    六科共用一個頁面：章節目錄、重點觀念、易混淆比較，考頻分析是次要的第四種看法。換看法時留在同一科。
@@ -1229,12 +1231,12 @@ const tocHTML=(s,mini)=>{const pr=progress('t');return`<ul class="tl">${sortK(ch
 const fmk=x=>x?.f===1?`<i class="fg" title="待加強">${ic('flag')}</i>`:x?.f===2?`<i class="fg k" title="熟了">${ic('check')}</i>`:x?.s?`<i class="fg y" title="已收藏">${ic('mark')}</i>`:'';
 // 一列：可展開的章節，或直接連到內容的細項。mini 是左側窄欄
 function crow(k,lv,pr,mini){
-  const n=node(k),c=tc(k),kids=kidsOf(k),p=pr[k],on=pg.b==='ch'&&pg.a===k,nm=E(n.name),fl=fmk(um(k)),tr=!mini&&S.learn.so==='up'?trend(c.by):null;
+  const n=node(k),c=tc(k),kids=kidsOf(k),p=pr[k],on=pg.b==='ch'&&pg.a===k,nm=cmpTx(n.name),fl=fmk(um(k)),tr=!mini&&S.learn.so==='up'?trend(c.by):null;
   const x=mini?'':tr?.d>0?`<small class="u">近年變多</small>`:tr?.d<0?'<small>近年變少</small>':p?`<small>做過 ${p[0]}，答對 ${pct(p[1],p[0])}</small>`:'',v=`<span class="n"><b>${c.n}</b>${x}</span>`;
   if(!kids.length)return`<li class="lf l${lv}"><a href="#ch-${k}" data-tab="k"${on?' aria-current="page"':''}><span class="nm">${nm}${fl}</span><i class="ld"></i>${v}</a></li>`;
   const o=!!S.learn.op[k],T=evers();let sub='';
   if(o){const a=kids.filter(x=>T.has(x)),z=kids.filter(x=>!T.has(x)&&TOP[x]);
-    sub=`<div class="co">${mini?'':`<p class="ca">${CHAP[k]&&n.en?`<span class="en" lang="en">${E(n.en)}</span>`:''}<a class="lk" href="#ch-${k}" data-tab="k">讀整${SEC[k]?'節':'章'}</a><a class="lk" href="#ch-${k}" data-tab="q">整${SEC[k]?'節':'章'}考題</a></p>`}<ul>${sortK(a,S.learn.so,pr).map(x=>crow(x,lv+1,pr,mini)).join('')}</ul>${z.length&&!mini?`<p class="zero">${Y[0]} 年起沒考過：${z.map(x=>E(TOP[x].name)).join('、')}</p>`:''}${!mini&&CHAP[k]?.topics.some(t=>t.tx)?toxMore(n.s):''}</div>`}
+    sub=`<div class="co">${mini?'':`<p class="ca">${CHAP[k]&&n.en?`<span class="en" lang="en">${E(n.en)}</span>`:''}<a class="lk" href="#ch-${k}" data-tab="k">讀整${SEC[k]?'節':'章'}</a><a class="lk" href="#ch-${k}" data-tab="q">整${SEC[k]?'節':'章'}考題</a></p>`}<ul>${sortK(a,S.learn.so,pr).map(x=>crow(x,lv+1,pr,mini)).join('')}</ul>${z.length&&!mini?`<p class="zero">${Y[0]} 年起沒考過：${z.map(x=>cmpTx(TOP[x].name)).join('、')}</p>`:''}${!mini&&CHAP[k]?.topics.some(t=>t.tx)?toxMore(n.s):''}</div>`}
   return`<li class="br l${lv}${o?' o':''}"><div class="cr">${mini?`<button class="cx" data-a="opc" data-v="${k}" aria-expanded="${o}" aria-label="展開或收合">${ic('right')}</button><a href="#ch-${k}" data-tab="k"${on?' aria-current="page"':''}><span class="nm">${nm}</span>${v}</a>`:`<button class="cx" data-a="opc" data-v="${k}" aria-expanded="${o}">${ic('right')}<span class="nm">${nm}${fl}</span><i class="ld"></i>${v}</button>`}</div>${sub}</li>`;
 }
 /* ── 重點觀念：考過兩場以上的知識 ──
@@ -1255,7 +1257,7 @@ function vKp(s){
   const chs=chapsOf(s).filter(c=>tc(c.id).n),tc1=toxCh(s);
   return`<div class="fr">${sc?'':fselL('kch','章節',[['','全部章節'],...chs.map(c=>[c.id,c.name]),...tc1&&kbv?[['tox',noNo(tc1.name)+'（含其他章節）']]:[]],L.kch,!!L.kch)}${fselL('kso','排序',KSO,so)}${fselL('sc','範圍',[['','只看'+SN[s][1]],['all','六科綜合'],['cross','跨科知識']],sc,!!sc)}</div>
   ${tox?toxHead(s,A.length):`<div class="fr"><p class="cnt"><b>${nf(A.length)}</b> 條${sc==='cross'?'兩科以上都考過的知識':'考過兩場以上的知識'}</p><span class="gap"></span>${yrBtn()}</div>`}
-  ${A.length?`<ul class="kns">${A.slice(0,lim).map(x=>knRow(x,{n:x.e?`考過 ${x.e} 場${so==='up'&&e5of(x)?`・近 5 年 ${e5of(x)} 場`:''}`:'',sm:sc?`${subsOf(x)}　${E(TOP[x.L[0].t].name)}`:E(TOP[x.L[0].t].name)})).join('')}</ul>${A.length>lim?`<button class="btn wide" data-a="st" data-k="n" data-v="${lim+60}">再顯示 ${Math.min(60,A.length-lim)} 條</button>`:''}`:empty('這個範圍沒有考過兩場以上的知識。')}
+  ${A.length?`<ul class="kns">${A.slice(0,lim).map(x=>knRow(x,{n:x.e?`考過 ${x.e} 場${so==='up'&&e5of(x)?`・近 5 年 ${e5of(x)} 場`:''}`:'',sm:sc?`${subsOf(x)}　${cmpTx(TOP[x.L[0].t].name)}`:cmpTx(TOP[x.L[0].t].name)})).join('')}</ul>${A.length>lim?`<button class="btn wide" data-a="st" data-k="n" data-v="${lim+60}">再顯示 ${Math.min(60,A.length-lim)} 條</button>`:''}`:empty('這個範圍沒有考過兩場以上的知識。')}
   ${how([KNH.replace(/；「相關幾題」[^。]*。/,'。'),'展開後會列出其他也用得到這一條的題目。原題：題幹、選項和圖都相同；小改：只動了少量文字或選項順序；換問法：同一個知識，問法不同；正反互換：正向題和反向題互換。',kbv||sc?'圓點是你的掌握度：不熟＝有題目上次答錯；還不穩＝答對了，但還沒標過「真的懂」或只答對一次；掌握＝至少答對兩次、沒有答錯，而且標過「真的懂」。目前只有對照過教材的科目有掌握度。':'','題數是歷年統計，不代表下次一定會考。'])}`;
 }
 /* ── 中毒與解毒：跨章的分類 ──
@@ -1332,8 +1334,8 @@ function wikiRes(){
   const s=S.dis,q=s.q.trim().toLowerCase(),L=wikiList(),lim=pg.st.n||60,on=wfOn(),tr=['up','dn'].includes(s.so);
   // 中毒與解毒是跨章節的分類，不是單元；依科目看考頻時和其他單元一起排
   const tx=s.sub&&s.cat==='all'&&!q&&s.so==='n'&&!s.g&&!s.o&&!s.k&&!s.x&&s.xs==='P'&&hasKB(s.sub)&&toxCh(s.sub)?toxSet(s.sub):null,at=tx?L.findIndex(d=>wn(d)<tx.A.length):-1;
-  const row=d=>`<li><a href="#disease-${d.id}" data-tab="k"${s.xl==='own'&&d.kid?' data-own="1"':''}><span class="tx"><b>${mk(d.zh,q)}${fmk(um(d.id))}</b><small>${enShort(d)?`<span lang="en">${mk(enShort(d),q)}</span>`:''}<i>${kindOf(d)}</i></small></span><span class="n">${tr?`${d.tr.p.toFixed(1)} → <b>${d.tr.q.toFixed(1)}</b>`:`${wn(d)}<em> 題</em>`}</span></a></li>`,R=L.slice(0,lim).map(row);
-  if(tx&&at>=0&&at<lim)R.splice(at,0,`<li><a href="#ch-${tx.c.id}" data-tab="k"><span class="tx"><b>${E(noNo(tx.c.name))}</b><small>含其他章節的題目<i>跨章節分類</i></small></span><span class="n">${tx.A.length}<em> 題</em></span></a></li>`);
+  const row=d=>`<li><a href="#disease-${d.id}" data-tab="k"${s.xl==='own'&&d.kid?' data-own="1"':''}><span class="tx"><b>${mkT(d.zh,q)}${fmk(um(d.id))}</b><small>${enShort(d)?`<span lang="en">${mkT(enShort(d),q)}</span>`:''}<i>${kindOf(d)}</i></small></span><span class="n">${tr?`${d.tr.p.toFixed(1)} → <b>${d.tr.q.toFixed(1)}</b>`:`${wn(d)}<em> 題</em>`}</span></a></li>`,R=L.slice(0,lim).map(row);
+  if(tx&&at>=0&&at<lim)R.splice(at,0,`<li><a href="#ch-${tx.c.id}" data-tab="k"><span class="tx"><b>${cmpTx(noNo(tx.c.name))}</b><small>含其他章節的題目<i>跨章節分類</i></small></span><span class="n">${tx.A.length}<em> 題</em></span></a></li>`);
   return`<div class="fr wkf"><p class="cnt"><b>${nf(L.length)}</b> 個</p><label class="fs"><span class="vh">排序</span>${sel('data-d="so"',WSO.map(x=>opt(x[0],x[1],s.so)).join(''))}</label>${sheetBtn('dis','進階篩選',on.length)}${yrBtn()}</div>
   ${on.length?`<p class="chips fon">${on.map(k=>`<button class="chip rm" data-a="disrm" data-v="${k}" aria-label="移除條件：${E(WF[k](s[k]))}">${E(WF[k](s[k]))}${ic('x')}</button>`).join('')}<button class="lk" data-a="disclr">全部清除</button></p>`:''}
   ${tr?`<p class="note">數字是每場平均題數：更早 → 近 5 年。只列 5 題以上、差距夠大的單元；近年考得多不代表下次一定會考。</p>`:''}
@@ -1358,10 +1360,10 @@ function kTab(c){
   const src=d&&!rx?d.c.length?d:(d.up||[]).map(u=>DIS[to(u)]).find(x=>x?.c.length):null;
   const full=(rx?rxBook(rx):'')+(sum.length?`${src?'<h3>教材整理</h3>':''}<ul class="dots kgs">${sum.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`:'')+(G?warn(G.al):'')
     +(src?`${sum.length?'<h3>分項重點</h3>':''}${src!==d?`<p class="tipb">這個單元還沒有專屬的重點內容，先列上層「${E(src.zh)}」的重點。</p>`:''}${facts(src,all,src===d,G?[...top,...sum]:null)}${factNote(d)}`:'')+(one?'':kidNav(id,all,d))
-    +(G?.terms?.length?detL('tm',`英文名詞對照（${G.terms.length}）`,()=>`<div class="scroll"><table class="tb kxtt"><tbody>${G.terms.map(([x,y,z])=>`<tr><th scope="row" lang="en">${E(x)}</th><td>${E(y)}</td><td>${E(z||'')}</td></tr>`).join('')}</tbody></table></div>`):'');
+    +(G?.terms?.length?detL('tm',`英文名詞對照（${G.terms.length}）`,()=>`<div class="scroll"><table class="tb kxtt"><tbody>${G.terms.map(([x,y,z])=>`<tr><th scope="row" lang="en">${cmpTx(x)}</th><td>${cmpTx(y)}</td><td>${cmpTx(z||'')}</td></tr>`).join('')}</tbody></table></div>`):'');
   // 三、易混淆比較
   const T=kb&&ts.length?cmpAll(kb,ts):[];if(d)for(const x of cmpOf(d,all))if(!T.some(y=>y.k===x.k))T.push(x);
-  const P=d?pairs((x,y)=>x===d.id||y===d.id):[],cf=(rx?.confuse||[]).map(([n,w])=>{const u=DL.find(x=>x.zh===n||uname(x.id)===n);return`<dt>${u&&u!==d?link(u.id):E(n)}</dt><dd>${E(w)}</dd>`}).join('');
+  const P=d?pairs((x,y)=>x===d.id||y===d.id):[],cf=(rx?.confuse||[]).map(([n,w])=>{const u=DL.find(x=>x.zh===n||uname(x.id)===n);return`<dt>${u&&u!==d?link(u.id):cmpTx(n)}</dt><dd>${E(w)}</dd>`}).join('');
   const conf=(T.length?cmpList(ts.length>1&&!pg.st.mt?T.slice(0,6):T,ts.length>1?2:1,d,ts.length>1?0:one?3:1,one?ts[0]:'')+(ts.length>1&&T.length>6&&!pg.st.mt?`<button class="lk mr" data-a="st" data-k="mt" data-v="1">看全部 ${T.length} 張比較表</button>`:''):'')+(cf?`<dl class="rel">${cf}</dl>`:'')+(P.length?pairList(P,d.id):'');
   const nx=ts.length&&id!==d?.id?nextCh(id):'',bad=[...ss].some(x=>kbBad[x])||d?.kb&&kbBad.rx;
   return(bad?'<p class="tipb">教材資料沒有載入成功，先列出其他內容。<button class="lk" data-a="retry">再試一次</button></p>':'')+kgrid(
@@ -1375,8 +1377,8 @@ function kidNav(id,all,d){
   const kids=kidsOf(id).filter(k=>tc(k).n),A=unitsIn(all),N=new Map(A),dup=new Set,C=counts(),s=node(id).s,mk=Math.max(1,...kids.map(k=>tc(k).n));
   for(const k of new Set([...kids,...topsOf(id)])){const f=inTopic(k),Q=all.filter(r=>f(r)===1);for(const[u,n]of unitsIn(Q))if(n/(N.get(u)+Q.length-n)>=.8)dup.add(u)}
   const U=A.filter(x=>!dup.has(x[0])),mx=U[0]?.[1]||1,lim=pg.st.mu?200:10;
-  return(kids.length>1?`<h3>${CHAP[id]&&SEC[kids[0]]?'節與細項':'細項'}</h3><ul class="bars">${kids.map(k=>`<li><a href="#ch-${k}" data-tab="k"><span class="nm">${E(node(k).name)}${um(k)?.f===2?`<i class="fg k">${ic('check')}</i>`:um(k)?.f===1?`<i class="fg">${ic('flag')}</i>`:''}</span>${mt(tc(k).n/mk)}<span class="n">${tc(k).n}</span></a></li>`).join('')}</ul>`:'')
-    +(U.length?`<h3>${kids.length>1&&dup.size?'其他常考單元':'主要單元'}</h3><ul class="bars">${U.slice(0,lim).map(([u,n])=>{const o=SUB.filter(x=>x[0]!==s&&C[u].sub[x[0]]).map(x=>`${x[1]} ${C[u].sub[x[0]]}`).join('、');return`<li><a href="#disease-${u}" data-tab="k"${C[u].own<C[u].all?' data-own="1"':''}><span class="nm">${E(uname(u))}${o?`<small>${o}</small>`:''}</span>${mt(n/mx)}<span class="n">${n}</span></a></li>`}).join('')}</ul>${U.length>lim?`<button class="lk mr" data-a="st" data-k="mu" data-v="1">看全部 ${U.length} 個</button>`:''}<p class="note">右側是這裡的核心題數，灰字是同一個單元在其他科考過的題數。${dup.size?'題目和上面的細項幾乎相同的單元不重複列。':''}</p>`:'');
+  return(kids.length>1?`<h3>${CHAP[id]&&SEC[kids[0]]?'節與細項':'細項'}</h3><ul class="bars">${kids.map(k=>`<li><a href="#ch-${k}" data-tab="k"><span class="nm">${cmpTx(node(k).name)}${um(k)?.f===2?`<i class="fg k">${ic('check')}</i>`:um(k)?.f===1?`<i class="fg">${ic('flag')}</i>`:''}</span>${mt(tc(k).n/mk)}<span class="n">${tc(k).n}</span></a></li>`).join('')}</ul>`:'')
+    +(U.length?`<h3>${kids.length>1&&dup.size?'其他常考單元':'主要單元'}</h3><ul class="bars">${U.slice(0,lim).map(([u,n])=>{const o=SUB.filter(x=>x[0]!==s&&C[u].sub[x[0]]).map(x=>keepw(`${x[1]} ${C[u].sub[x[0]]}`)).join('、');return`<li><a href="#disease-${u}" data-tab="k"${C[u].own<C[u].all?' data-own="1"':''}><span class="nm">${cmpTx(uname(u))}${o?`<small>${o}</small>`:''}</span>${mt(n/mx)}<span class="n">${n}</span></a></li>`}).join('')}</ul>${U.length>lim?`<button class="lk mr" data-a="st" data-k="mu" data-v="1">看全部 ${U.length} 個</button>`:''}<p class="note">右側是這裡的核心題數，灰字是同一個單元在其他科考過的題數。${dup.size?'題目和上面的細項幾乎相同的單元不重複列。':''}</p>`:'');
 }
 // 細項：這裡考到的單元、同一章的其他細項
 function topRel(id,all){
@@ -1386,9 +1388,9 @@ function topRel(id,all){
 // 名稱：縮寫、別名、舊稱與學名
 function nameSec(d){
   const nm=[['縮寫',d.ab],['別名',d.n_al],['舊稱',d.n_old],['其他譯名',d.n_tr],['台灣常見寫法',d.n_tw],['學名',d.n_sci],[d.kb?'商品名':'相關詞',d.n_rl]].map(([k,v])=>[k,noDup(d,v)]).filter(x=>x[1].length);
-  return nm.length?ksec('name','名稱',`<dl class="names">${nm.map(([k,v])=>`<dt>${k}</dt><dd>${E(v.join('、'))}</dd>`).join('')}${(d.abx||[]).map(([a,us])=>`<dt>${E(a)} 也指</dt><dd>${us.filter(u=>DIS[u]).map(u=>link(u)).join('、')}</dd>`).join('')}</dl>${nm.some(x=>x[0]==='相關詞')?'<p class="note">相關詞只供搜尋，不是同義詞。</p>':''}${d.nq?'<p class="note">這份名稱是從舊的關鍵字表自動拆分的，還沒有逐項核對。</p>':''}`):'';
+  return nm.length?ksec('name','名稱',`<dl class="names">${nm.map(([k,v])=>`<dt>${k}</dt><dd>${cmpTx(v.join('、'))}</dd>`).join('')}${(d.abx||[]).map(([a,us])=>`<dt>${E(a)} 也指</dt><dd>${us.filter(u=>DIS[u]).map(u=>link(u)).join('、')}</dd>`).join('')}</dl>${nm.some(x=>x[0]==='相關詞')?'<p class="note">相關詞只供搜尋，不是同義詞。</p>':''}${d.nq?'<p class="note">這份名稱是從舊的關鍵字表自動拆分的，還沒有逐項核對。</p>':''}`):'';
 }
-const unitTools=d=>{const mg=Object.keys(MG).filter(u=>MG[u]===d.id);return det('unit','整理這個單元',`<div class="box"><p class="note">合併後題目與考頻會加在一起，隨時可以取消。要拆分時先新增下層單元，再到題目的「考點與分類」把題目改過去。</p>${mg.map(u=>`<div class="chips"><button class="chip rm" data-a="unmerge" data-v="${u}">已併入：${E(DIS[u].zh)}，取消合併</button></div>`).join('')}
+const unitTools=d=>{const mg=Object.keys(MG).filter(u=>MG[u]===d.id);return det('unit','整理這個單元',`<div class="box"><p class="note">合併後題目與考頻會加在一起，隨時可以取消。要拆分時先新增下層單元，再到題目的「考點與分類」把題目改過去。</p>${mg.map(u=>`<div class="chips"><button class="chip rm" data-a="unmerge" data-v="${u}"><span>已併入：${cmpTx(DIS[u].zh)}，取消合併</span></button></div>`).join('')}
   <div class="fld"><input type="text" list="dislist" id="mg-in" placeholder="輸入要併入的單元名稱" aria-label="併入哪個單元"><button class="btn sm" data-a="merge">併入該單元</button></div>
   <div class="fld"><input type="text" id="nu-in" placeholder="新的下層單元名稱" aria-label="新的下層單元名稱"><button class="btn sm" data-a="newunit">新增下層單元</button></div></div>`,'uo')};
 /* 筆記面板：閱讀和作答時都能開著寫，輸入就存。桌機停在畫面右下角，點其他地方不會關 */
@@ -1432,7 +1434,7 @@ const pgName=id=>TOP[id]&&(VAGUE.test(noNo(node(id).name))||GEN.test(noNo(node(i
 // 目錄上的下一個
 function nextCh(id){
   const a=TOP[id]?chapsOf(node(id).s).flatMap(c=>c.topics.map(t=>t.id)):SEC[id]?Object.values(SEC).filter(g=>g.s===node(id).s).map(g=>g.id):chapsOf(node(id).s).map(c=>c.id),i=a.indexOf(id),n=a.slice(i+1).find(k=>tc(k).n);
-  return n?`<a class="next" href="#ch-${n}" data-tab="${pg.st.tab==='q'?'q':'k'}"><small>下一${CHAP[n]?'章':SEC[n]?'節':'項'}</small><span>${E(pgName(n))}</span>${ic('right')}</a>`:'';
+  return n?`<a class="next" href="#ch-${n}" data-tab="${pg.st.tab==='q'?'q':'k'}"><small>下一${CHAP[n]?'章':SEC[n]?'節':'項'}</small><span>${cmpTx(pgName(n))}</span>${ic('right')}</a>`:'';
 }
 
 /* ───────── 疾病、藥物與觀念 ───────── */
@@ -1440,7 +1442,7 @@ function nextCh(id){
 const byLv=(id,own)=>cached('lv'+(own?'o':'')+id,()=>{const f=famOf(id,own),b=Object.fromEntries([...ALL].map(l=>[l,[]]));for(const r of RX){const l=lvOf(r,f);if(l)b[l].push(r)}for(const l of ALL)b[l].sort(byNew);return b});
 function diseasePage(){
   const id=pg.a,d=DIS[id];if(!d)return lost('沒有這個單元');
-  if(MG[id])return`<div class="in dt"><header class="dh"><h1>${E(d.zh)}</h1><p>你把它併入了「${E(DIS[MG[id]].zh)}」。</p><div class="acts"><a class="btn key" href="#disease-${MG[id]}">看合併後的單元</a><button class="btn" data-a="unmerge" data-v="${id}">取消合併</button></div></header></div>`;
+  if(MG[id])return`<div class="in dt"><header class="dh"><h1>${cmpTx(d.zh)}</h1><p>你把它併入了「${E(DIS[MG[id]].zh)}」。</p><div class="acts"><a class="btn key" href="#disease-${MG[id]}">看合併後的單元</a><button class="btn" data-a="unmerge" data-v="${id}">取消合併</button></div></header></div>`;
   const t=pg.st,own=!!t.own&&!!d.kid,by=byLv(id,own),all=by.P,ex={},cat=catOf(d),tp=own?'':twins().U2T[id],up=[...new Set((d.up||[]).map(to))].filter(u=>DIS[u]&&u!==id),tb=tabOf(1),fam=famOf(id,own);for(const r of all)ex[r.e]=(ex[r.e]||0)+1;
   const ownN=d.kid?byLv(id,1).P.length:0,allN=d.kid?byLv(id).P.length:all.length,en=sameEn(d)?enShort(d):(d.en||'')+(d.ab?.[0]&&!(d.en||'').includes(d.ab[0])?`（${d.ab[0]}）`:'');visit('disease-'+id,tb);
   return`<div class="in dt">${pageHead({id,name:d.zh,en,tg:spOf(d)?`<span>${E(spOf(d))}</span>`:'',cr:[['disease','知識庫'],['cat-t-'+cat[0],cat[1]],...up.length===1?[['disease-'+up[0],uname(up[0])]]:[]],fx:all.length?fxN(all.length,ex,1):`<span>${yl()}沒有以它為核心的考題</span>`,n:all.length,
@@ -1508,7 +1510,7 @@ function listTitle(f){
 }
 function listPage(){
   const f=pg.st.f;if(!f)return lost('這份清單已經失效');
-  return`<div class="in dt"><header class="dh lh"><h1>${E(listTitle(f))}</h1></header><div id="res" class="qw">${listRes(f)}</div></div>`;
+  return`<div class="in dt"><header class="dh lh"><h1>${cmpTx(listTitle(f))}</h1></header><div id="res" class="qw">${listRes(f)}</div></div>`;
 }
 function listRes(f){
   if(f.set&&!(CHG&&OLD)){Promise.all([lazy('change'),lazy('old'),lazy('why')]).then(()=>render(true));return wait('校正紀錄載入中')}
@@ -1540,7 +1542,7 @@ function review(){
   const A=recs('ans',()=>1),bad=A.filter(x=>!x[1].k).length,mk1=marks(),r=runLeft(),td=todoN(A),N={wrong:[bad,'題'],fav:[recs('mk',v=>v.s).length+mk1.filter(x=>x[1].s).length,'項'],note:[recs('mk',v=>v.t).length+mk1.filter(x=>x[1].t).length,'則']};
   const sub=SUB.map(s=>{const x=A.filter(y=>y[0].s===s[0]);return[s,x.length,x.filter(y=>y[1].k).length,IDX.filter(r=>r.s===s[0]).length]});
   return`<div class="in rvp"><header class="ph"><h1>我的複習</h1></header>
-  ${r?`<a class="contb" href="#practice">${ic('prac')}<span class="tx"><b>接著練習：${E(r.t)}</b><small>做了 ${runN(r)}／${r.ids.length} 題</small></span>${ic('right')}</a>`:''}
+  ${r?`<a class="contb" href="#practice">${ic('prac')}<span class="tx"><b>接著練習：${cmpTx(r.t)}</b><small>做了 ${runN(r)}／${r.ids.length} 題</small></span>${ic('right')}</a>`:''}
   <ul class="menu">${RV.map(([k,t,i,d])=>`<li><a href="#review-${k}">${ic(i)}<span class="tx"><b>${t}</b><small>${k==='kp'?td.d:d}</small></span><span class="n">${k==='kp'?td.n:`<b>${nf(N[k][0])}</b> ${N[k][1]}`}</span>${ic('right')}</a></li>`).join('')}</ul>
   ${A.length?'':'<p class="note">在任何題目點選項就會開始記錄；只看答案不會記錄。</p>'}
   ${det('prog','各科進度',`${A.length?`<p class="mute">共做過 ${nf(A.length)} 題，答對 ${pct(A.length-bad,A.length)}。</p>`:''}<ul class="prog">${sub.map(([s,n,k,all])=>`<li><b>${s[2]}</b>${mt(n/all)}<span class="n">${nf(n)}<em>／${nf(all)} 題</em></span><span class="n">${n?`答對 ${pct(k,n)}`:'<em>還沒作答</em>'}</span></li>`).join('')}</ul>`)}
@@ -1565,9 +1567,9 @@ function reviewSub(a){
   }
   else if(a==='note'){
     const U=marks().filter(x=>x[1].t).sort((x,y)=>y[1].at-x[1].at),Q=recs('mk',v=>v.t).sort((x,y)=>(y[1].at||0)-(x[1].at||0));
-    b=(U.length?`<section><h2>單元與章節</h2><ul class="nts">${U.map(([id,v])=>`<li><a href="#${DIS[id]?'disease-':'ch-'}${id}" data-tab="k" data-nt="1"><b>${E(DIS[id]?uname(id):tName(id))}</b><p>${E(v.t)}</p></a></li>`).join('')}</ul></section>`:'')+(Q.length?`<section><h2>題目</h2><ul class="nts">${Q.map(([r,v])=>`<li><button data-a="ids" data-v="${r.i}"><b>${E(exName(r.e))}${SN[r.s][1]}第 ${r.n} 題</b><p>${E(v.t)}</p></button></li>`).join('')}</ul></section>`:'')||none1('還沒有筆記。內容頁名稱旁的筆記按鈕，和題目右上角的選單都可以寫。');
+    b=(U.length?`<section><h2>單元與章節</h2><ul class="nts">${U.map(([id,v])=>`<li><a href="#${DIS[id]?'disease-':'ch-'}${id}" data-tab="k" data-nt="1"><b>${cmpTx(DIS[id]?uname(id):tName(id))}</b><p>${E(v.t)}</p></a></li>`).join('')}</ul></section>`:'')+(Q.length?`<section><h2>題目</h2><ul class="nts">${Q.map(([r,v])=>`<li><button data-a="ids" data-v="${r.i}"><b>${E(exName(r.e))}${SN[r.s][1]}第 ${r.n} 題</b><p>${E(v.t)}</p></button></li>`).join('')}</ul></section>`:'')||none1('還沒有筆記。內容頁名稱旁的筆記按鈕，和題目右上角的選單都可以寫。');
   }
-  else{const V=visits().filter(v=>hName(v.h));b=V.length?`<ul class="ix">${V.map(v=>`<li><a href="#${v.h}" data-c="1"><span class="tx"><b>${E(hName(v.h))}</b><small>${E(whereOf(v.h))}</small></span><span class="ty">${ago(v.at)}</span></a></li>`).join('')}</ul>`:none1('還沒有閱讀紀錄。看過的單元和章節會列在這裡。')}
+  else{const V=visits().filter(v=>hName(v.h));b=V.length?`<ul class="ix">${V.map(v=>`<li><a href="#${v.h}" data-c="1"><span class="tx"><b>${cmpTx(hName(v.h))}</b><small>${cmpTx(whereOf(v.h))}</small></span><span class="ty">${ago(v.at)}</span></a></li>`).join('')}</ul>`:none1('還沒有閱讀紀錄。看過的單元和章節會列在這裡。')}
   return`<div class="in dt rs"><header class="dh lh"><h1>${RVX.find(x=>x[0]===a)[1]}</h1></header>${b}</div>`;
 }
 // 紀錄裡的題目清單。進來這一頁後才答對或取消收藏的題目先留在原位，重新進來才移出
@@ -1592,12 +1594,12 @@ function todoPage(){
   if(!kbNeed([...new Set(K.map(x=>kpSub(x.c)))]))return wait('知識點載入中');
   const chs=t.sub?chapsOf(t.sub).filter(c=>all.some(x=>chapOf(kpTop(x.c))===c.id)||c.id===t.tch):[],lim=t.n||12,n=K.length+U.length;
   return`<div class="fr">${fsel('src','來源',TSR,t.src||'')}${fsel('sub','科目',[['','全部科目'],...SUB.map(s=>[s[0],s[1]])],t.sub||'')}${chs.length>1?fsel('tch','章節',[['','全部章節'],...chs.map(c=>[c.id,c.name])],t.tch||''):''}<span class="gap"></span>${n?pracBtn(1):''}</div>
-  ${K.length?`<section><h2>知識點<span>${K.length}</span></h2><ul class="kns">${K.slice(0,lim).map(({c,m})=>knRow(know('K'+c),{full:1,sm:`${SN[kpSub(c)][1]}　${E(TOP[kpTop(c)]?.name||'')}　做過 ${m.n}／${KPI[c].length} 題，答對 ${m.ok} 題`})).join('')}</ul>${K.length>lim?`<button class="btn wide" data-a="st" data-k="n" data-v="${lim+30}">再顯示 ${Math.min(30,K.length-lim)} 條</button>`:''}</section>`:''}
+  ${K.length?`<section><h2>知識點<span>${K.length}</span></h2><ul class="kns">${K.slice(0,lim).map(({c,m})=>knRow(know('K'+c),{full:1,sm:`${SN[kpSub(c)][1]}　${cmpTx(TOP[kpTop(c)]?.name||'')}　${keepw(`做過 ${m.n}／${KPI[c].length} 題`)}，${keepw(`答對 ${m.ok} 題`)}`})).join('')}</ul>${K.length>lim?`<button class="btn wide" data-a="st" data-k="n" data-v="${lim+30}">再顯示 ${Math.min(30,K.length-lim)} 條</button>`:''}</section>`:''}
   ${U.length?`<section><h2>章節與單元<span>${U.length}</span></h2><ul class="ix">${U.map(([id,w])=>unitRow(id,'',w.join('；'))).join('')}</ul></section>`:''}
   ${n?'':none1('這個條件沒有待複習的項目。')}
   ${how(['答錯：這個知識點有題目上次答錯。還不穩：答對了，但標的是記得答案或猜對、還沒標過「真的懂」，或只答對過一次。',`知識點只有對照過教材的科目才有（目前是${KBS.map(s=>SN[s][1]).join('、')}）；其他科請看答錯率高的章節與錯題本。`,'答錯率高的章節：作答滿 3 題才列，依歷年題數和答錯率排。','沒有另外排複習日期。'])}`;
 }
-const unitRow=(id,x='',w='')=>DIS[id]?`<li><a href="#disease-${id}" data-tab="k"><span class="tx"><b>${E(uname(id))}</b><small${w?'':' lang="en"'}>${E(w||enShort(DIS[id]))}</small></span><span class="ty">${x||kindOf(DIS[id])}</span><span class="n">${cn(id)}<em> 題</em></span></a></li>`:`<li><a href="#ch-${id}" data-tab="k"><span class="tx"><b>${E(tName(id))}</b><small>${E(w||whereOf('ch-'+id))}</small></span><span class="ty">${x||(SN[node(id).s][1]+(CHAP[id]?'章節':'細項'))}</span><span class="n">${tc(id).n}<em> 題</em></span></a></li>`;
+const unitRow=(id,x='',w='')=>DIS[id]?`<li><a href="#disease-${id}" data-tab="k"><span class="tx"><b>${cmpTx(uname(id))}</b><small${w?'':' lang="en"'}>${cmpTx(w||enShort(DIS[id]))}</small></span><span class="ty">${x||kindOf(DIS[id])}</span><span class="n">${cn(id)}<em> 題</em></span></a></li>`:`<li><a href="#ch-${id}" data-tab="k"><span class="tx"><b>${cmpTx(tName(id))}</b><small>${cmpTx(w||whereOf('ch-'+id))}</small></span><span class="ty">${x||(SN[node(id).s][1]+(CHAP[id]?'章節':'細項'))}</span><span class="n">${tc(id).n}<em> 題</em></span></a></li>`;
 
 /* ── 進階考頻分析的圖表 ── */
 const lvKeys=(s,lv)=>{const k=lv==='chap'?t=>t.c:lv==='sec'?t=>t.g||t.c:t=>t.id,e=evers();return[...new Set(chapsOf(s).flatMap(c=>c.topics.map(k)))].filter(x=>e.has(x))};
@@ -1620,7 +1622,7 @@ function stBar(s){
   const L=stSort(K,t.so,k=>D[k].q-D[k].p),mx=Math.max(.1,...K.flatMap(k=>[D[k].p,D[k].q])),lim=pg.st.n||(lv==='chap'?99:40),same=W.length===EX.length,fl=k=>{const d=D[k],g=W.length>=3&&!same?d.q-d.p:0;return g>=.6&&d.q>=d.p*1.25?1:g<=-.6&&d.p>=d.q*1.25?-1:0},R=L.slice(0,lim),opts=[...[3,5,10].filter(n=>EX.some(e=>e.y<=EX.at(-1).y-n)).map(n=>[n,`對照近 ${n} 年`]),...[...yrs()].reverse().flatMap(y=>{const e=EX.filter(x=>x.y===y);return[['y'+y,`對照 ${y} 年`],...e.length>1?[...e].reverse().map(x=>[x.id,'　'+x.label]):[]]})];
   return`<div class="fr">${lvSeg(s)}${sselT('so','排列',[['n','依題數'],['d','依近年差距'],['toc','依目錄']],t.so)}${sselT('win','比較期間',opts,t.win)}</div>
   <p class="leg2"><span>每場平均題數</span><span><i class="now"></i>${yl()}</span>${same?'':`<span><i class="tk1"></i>${wn}</span>`}${R.some(k=>fl(k)>0)?`<span class="os">${ic('au')}變多</span>`:''}${R.some(k=>fl(k)<0)?`<span class="os">${ic('ad')}變少</span>`:''}</p>
-  <ul class="cmp st1">${R.map(k=>{const d=D[k],up=fl(k)>0,dn=fl(k)<0;return`<li><a href="#ch-${k}"><span class="nm">${E(node(k).name)}<small>${inCh(k)?E(inCh(k))+'，':''}${d.e===EX.length?'每場都考過':`${EX.length} 場考過 ${d.e} 場`}</small></span><span class="bt1">${mt(d.p/mx)}${same?'':`<i class="tk1" style="--p:${(d.q/mx).toFixed(3)}"></i>`}</span><span class="n"><b>${d.p.toFixed(1)}</b><small>${same?'':d.q.toFixed(1)}</small></span><span class="dl${up?' u':dn?' d':''}">${up?ic('au')+'<em>變多</em>':dn?ic('ad')+'<em>變少</em>':''}</span></a></li>`}).join('')}</ul>
+  <ul class="cmp st1">${R.map(k=>{const d=D[k],up=fl(k)>0,dn=fl(k)<0;return`<li><a href="#ch-${k}"><span class="nm"><span>${cmpTx(node(k).name)}</span><small>${inCh(k)?E(inCh(k))+'，':''}${d.e===EX.length?'每場都考過':`${EX.length} 場考過 ${d.e} 場`}</small></span><span class="bt1">${mt(d.p/mx)}${same?'':`<i class="tk1" style="--p:${(d.q/mx).toFixed(3)}"></i>`}</span><span class="n"><b>${d.p.toFixed(1)}</b><small>${same?'':d.q.toFixed(1)}</small></span><span class="dl${up?' u':dn?' d':''}">${up?ic('au')+'<em>變多</em>':dn?ic('ad')+'<em>變少</em>':''}</span></a></li>`}).join('')}</ul>
   ${L.length>lim?`<button class="btn wide" data-a="st" data-k="n" data-v="999">顯示全部 ${L.length} 個</button>`:''}
   ${how([`每場考試 80 題。同一題可以屬於幾個主要章節，各章平均加起來會超過 80。`,W.length>=3&&!same?'差距在 0.6 題以上、而且差 25% 以上，才標變多或變少。':'','點章節看考題。題數是歷年統計，不代表下次一定會考。'])}`;
 }
@@ -1633,9 +1635,9 @@ function stHeat(s){
   const top=`<div class="fr">${lvSeg(s)}${sselT('so','排列',[['n','依題數'],['toc','依目錄']],t.so==='toc'?'toc':'n')}${seg('sraw','格子',[[0,'每年平均','年平均'],[1,'各梯次題數','各梯次']],raw1?1:0)}</div>${legend()}`;
   const more=K.length>lim?`<button class="btn wide" data-a="st" data-k="n" data-v="999">顯示全部 ${K.length} 個</button>`:'',tail=`${more}<p class="note">${raw1?'格子是那一場考試的題數。':'格子是那一年每場的平均題數；109 年以前一年考兩次。'}點格子看那些題目。題數是歷年統計，不代表下次一定會考。</p>`;
   const yax=`<p class="yax" aria-hidden="true">${cols.map((c,i)=>`<span>${(!raw1||c.t!=='2')&&(c.y%5===0||i===cols.length-1)&&!(i&&i<cols.length-1&&cols.length-i<(raw1?3:2))?c.y:''}</span>`).join('')}</p>`;
-  if(phone.matches)return`${top}${yax}<ul class="hs1">${L.map(k=>{const b=tc(k).by,o=pg.st.hx===k;return`<li${o?' class="o"':''}><button data-a="hx" data-v="${k}" aria-expanded="${o}"><span class="nm">${preN(k)}${E(node(k).name)}</span><span class="n">每場 ${avg1(tc(k).n,EX.length)}</span><span class="band" style="--n:${cols.length}">${cols.map(c=>`<i class="h${bin(c.v(b))}"></i>`).join('')}</span></button>${o?`${yearChart(b,{sub:s,topic:k})}<p class="acts"><a class="btn sm" href="#ch-${k}" data-tab="q">看 ${tc(k).n} 題考題</a></p>`:''}</li>`}).join('')}</ul>${tail}`;
+  if(phone.matches)return`${top}${yax}<ul class="hs1">${L.map(k=>{const b=tc(k).by,o=pg.st.hx===k;return`<li${o?' class="o"':''}><button data-a="hx" data-v="${k}" aria-expanded="${o}"><span class="nm">${preN(k)}${cmpTx(node(k).name)}</span><span class="n">每場 ${avg1(tc(k).n,EX.length)}</span><span class="band" style="--n:${cols.length}">${cols.map(c=>`<i class="h${bin(c.v(b))}"></i>`).join('')}</span></button>${o?`${yearChart(b,{sub:s,topic:k})}<p class="acts"><a class="btn sm" href="#ch-${k}" data-tab="q">看 ${tc(k).n} 題考題</a></p>`:''}</li>`}).join('')}</ul>${tail}`;
   const ys=[];if(raw1)for(const c of cols){const l=ys.at(-1);if(l?.y===c.y)l.n++;else ys.push({y:c.y,n:1})}
-  return`${top}<div class="hw" id="hw"><table class="ht${raw1?' raw':''}"><thead>${raw1?`<tr><th rowspan="2" scope="col" class="nm">章節</th><th rowspan="2" scope="col" class="sm2">每場</th>${ys.map(x=>`<th colspan="${x.n}" scope="colgroup"${x.n>1?'':' rowspan="2"'}>${x.y}</th>`).join('')}</tr><tr>${cols.filter(c=>c.t).map(c=>`<th scope="col" aria-label="${E(c.l)}">${c.t}</th>`).join('')}</tr>`:`<tr><th scope="col" class="nm">章節</th><th scope="col" class="sm2">每場</th>${cols.map(c=>`<th scope="col">${c.t}</th>`).join('')}</tr>`}</thead><tbody>${L.map(k=>{const b=tc(k).by,n=node(k);return`<tr><th scope="row" class="nm"><a href="#ch-${k}"${CHAP[k]&&n.en||inCh(k)?` title="${E(CHAP[k]&&n.en||inCh(k))}"`:''}>${preN(k)}${E(n.name)}</a></th><td class="sm2">${avg1(tc(k).n,EX.length)}</td>${cols.map(c=>{const v=c.v(b);return`<td>${v?`<button class="c h${bin(v)}" data-a="hc" data-v="${k}" data-e="${c.k}" data-tip="${E(tip(k,c,b))}" aria-label="${E(tip(k,c,b))}">${+v.toFixed(1)}</button>`:'<i class="c h0"></i>'}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>${tail}`;
+  return`${top}<div class="hw" id="hw"><table class="ht${raw1?' raw':''}"><thead>${raw1?`<tr><th rowspan="2" scope="col" class="nm">章節</th><th rowspan="2" scope="col" class="sm2">每場</th>${ys.map(x=>`<th colspan="${x.n}" scope="colgroup"${x.n>1?'':' rowspan="2"'}>${x.y}</th>`).join('')}</tr><tr>${cols.filter(c=>c.t).map(c=>`<th scope="col" aria-label="${E(c.l)}">${c.t}</th>`).join('')}</tr>`:`<tr><th scope="col" class="nm">章節</th><th scope="col" class="sm2">每場</th>${cols.map(c=>`<th scope="col">${c.t}</th>`).join('')}</tr>`}</thead><tbody>${L.map(k=>{const b=tc(k).by,n=node(k);return`<tr><th scope="row" class="nm"><a href="#ch-${k}"${CHAP[k]&&n.en||inCh(k)?` title="${E(CHAP[k]&&n.en||inCh(k))}"`:''}>${preN(k)}${cmpTx(n.name)}</a></th><td class="sm2">${avg1(tc(k).n,EX.length)}</td>${cols.map(c=>{const v=c.v(b);return`<td>${v?`<button class="c h${bin(v)}" data-a="hc" data-v="${k}" data-e="${c.k}" data-tip="${E(tip(k,c,b))}" aria-label="${E(tip(k,c,b))}">${+v.toFixed(1)}</button>`:'<i class="c h0"></i>'}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>${tail}`;
 }
 /* 科目比較 */
 function stSubj(){
@@ -1653,7 +1655,7 @@ function rawRows(s){
 function stRaw(s){
   const R=rawRows(s),h=R[0],k0=lvFix(s,S.stat.lv)==='chap'?1:2,K=stSort(lvKeys(s,lvFix(s,S.stat.lv)),S.stat.so==='toc'?'toc':'n');
   return`<div class="fr">${lvSeg(s)}${sselT('so','排列',[['n','依題數'],['toc','依目錄']],S.stat.so==='toc'?'toc':'n')}<span class="gap"></span><button class="cbtn" data-a="copy">${ic('copy')}<span>複製表格</span></button></div>
-  <div class="hw"><table class="tb rw"><thead><tr>${h.map((x,i)=>`<th scope="col" class="${i<k0?i?'':'nm':'r'}">${E(x)}</th>`).join('')}</tr></thead><tbody>${R.slice(1).map((r,j)=>`<tr>${r.map((x,i)=>i?`<td class="${i<k0?'':'r'}${x===0||x==='0%'?' z':''}">${E(x)}</td>`:`<th scope="row" class="nm"><a href="#ch-${K[j]}">${E(x)}</a></th>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <div class="hw"><table class="tb rw"><thead><tr>${h.map((x,i)=>`<th scope="col" class="${i<k0?i?'':'nm':'r'}">${E(x)}</th>`).join('')}</tr></thead><tbody>${R.slice(1).map((r,j)=>`<tr>${r.map((x,i)=>i?`<td class="${i<k0?'':'r'}${x===0||x==='0%'?' z':''}">${i<k0?cmpTx(x):E(x)}</td>`:`<th scope="row" class="nm"><a href="#ch-${K[j]}">${cmpTx(x)}</a></th>`).join('')}</tr>`).join('')}</tbody></table></div>
   <p class="note">${yl()}共 ${EX.length} 場，每場 80 題。題數以這一科考卷的主要章節計，同一題在同一章只算一次；一題可以屬於幾章，占比加總會超過 100%。欄位 100-1 是 100 年第一次考試。</p>`;
 }
 const rawTSV=()=>rawRows(S.stat.sub).map(r=>r.join('\t')).join('\n');
@@ -1669,8 +1671,8 @@ function topicBox(t){
   return`<details class="tp" id="tp-${t.id}"><summary><b>${E(t.zh)}</b><span>${t.n0?`核心 ${sum(t.n0,t.n1)}`:`新建，核心 ${t.n1} 題`}${t.n0?`（移出 ${t.gone.length}、補上 ${t.add}）`:''}</span></summary>
   <p>${t.g[0]==='B'?'單一疾病，不拆細。':''}相關題目 ${t.nrel} 題，核心題考過 ${t.s1}/${c.ex} 次：${SUB.filter(s=>t.by[s[0]]).map(s=>`${s[1]} ${t.by[s[0]]}`).join('、')}。${t.n0?`移出是指整題不再以這個主題為核心${t.add?'，補上是以前沒標成主角、實際要考它的題目':''}。`:'以前只是公衛的一個細項，沒有跨科的單元，也不能再往下細分。'}${t.un.length>1?'每題在合計裡只算一次，所以各單元相加會超過合計。':''}${t.ntop&&t.ntop!==t.n1?`合計是表中所有單元的聯集，方便前後對照；「${E(uname(t.top))}」單元本身（含下層）是 ${t.ntop} 題。`:''}</p>
   <div class="scroll"><table class="weak cg"><thead><tr><th>單元</th><th class="r">校正前<br>主角／提及</th><th class="r">核心</th><th class="r">次要</th><th class="r">鑑別</th><th class="r">背景</th><th class="r">僅選項</th><th class="r">核心考過<br>幾次</th></tr></thead><tbody>
-  ${t.un.map(([u,n,s])=>`<tr><td style="padding-left:${dep(u)*18}px"><a href="#disease-${u}">${E(uname(u))}</a>${t.ext.includes(u)?`<small>（另立，不在「${E(uname(t.top))}」之下）</small>`:''}</td><td class="r n">${t.oldn[u]?`${t.oldn[u][0]}／${t.oldn[u][1]}`:'—'}</td>${n.map((v,k)=>`<td class="r n${k?'':' b'}">${v||'<span class="mute">0</span>'}</td>`).join('')}<td class="r n">${s}/${c.ex}</td></tr>`).join('')}</tbody></table></div>
-  ${t.old.length?`<h3>舊的主角標記改到哪裡</h3><ul class="fw">${t.old.map(e=>`<li><b>${E(uname(e))}</b> ${t.oldn[e][0]} 題：${FLOW.filter(([k])=>t.flow[e][k]).map(([k,n])=>`${n} ${t.flow[e][k]}`).join('、')}</li>`).join('')}</ul>`:''}
+  ${t.un.map(([u,n,s])=>`<tr><td style="padding-left:${dep(u)*18}px">${link(u)}${t.ext.includes(u)?`<small>${cmpTx(`（另立，不在「${uname(t.top)}」之下）`)}</small>`:''}</td><td class="r n">${t.oldn[u]?`${t.oldn[u][0]}／${t.oldn[u][1]}`:'—'}</td>${n.map((v,k)=>`<td class="r n${k?'':' b'}">${v||'<span class="mute">0</span>'}</td>`).join('')}<td class="r n">${s}/${c.ex}</td></tr>`).join('')}</tbody></table></div>
+  ${t.old.length?`<h3>舊的主角標記改到哪裡</h3><ul class="fw">${t.old.map(e=>`<li><b>${cmpTx(uname(e))}</b> ${t.oldn[e][0]} 題：${FLOW.filter(([k])=>t.flow[e][k]).map(([k,n])=>`${n} ${t.flow[e][k]}`).join('、')}</li>`).join('')}</ul>`:''}
   <h3>為什麼這樣拆、併</h3><dl class="why">${t.acts.map(([a,u,w])=>`<dt>${E(a)}</dt><dd>${u.map(uname).map(E).join('、')}<small>${E(w)}</small></dd>`).join('')}</dl>
   ${t.gone.length?`<div class="row" style="margin-top:10px">${goSet('out:'+t.id,`看移出核心的 ${t.gone.length} 題`)}</div>`:''}</details>`;
 }
@@ -1681,14 +1683,14 @@ function batBox(b){
   return`<section class="bt" id="bt-${b.s}"><h2>${E(SN[b.s][2])}：${nf(b.n)} 題全部校正完</h2>
   <p>這一批新看 ${nf(b.nb)} 題，加上試行時看過的 ${nf(b.n-b.nb)} 題。校正前有 ${nf(b.od)} 筆主角標記，${nf(mv('P'))} 筆（${pct(mv('P'),b.od)}）仍是核心或改列下層單元，${nf(b.od-mv('P'))} 筆移出核心：${to_(Object.fromEntries(Object.keys(GL).map(k=>[k,mv(k)])))}。</p>
   <p>${nf(b.chg)} 題的核心單元和以前不同，其中 ${nf(b.out)} 題有舊主角移出核心，其餘 ${nf(b.chg-b.out)} 題是改列下層單元，或補上以前沒有的核心單元。課本章節補了 ${nf(b.nT)} 個主要、${nf(b.nU)} 個次要。</p>
-  <h3>最常考的${b.s==='inf'?'疾病':'單元'}，校正前後</h3><div class="scroll"><table class="weak tt"><thead><tr><th class="r">名次</th><th>校正前</th><th class="r">題數</th><th>校正後</th><th class="r">題數</th></tr></thead><tbody>${b.t1.slice(0,15).map((x,k)=>{const o=b.t0[k];return`<tr><td class="r n">${k+1}</td><td>${o?E(uname(o[0])):''}</td><td class="r n">${o?o[1]:''}</td><td><a href="#disease-${x[0]}">${E(uname(x[0]))}</a></td><td class="r n b">${x[1]}</td></tr>`}).join('')}</tbody></table></div>
+  <h3>最常考的${b.s==='inf'?'疾病':'單元'}，校正前後</h3><div class="scroll"><table class="weak tt"><thead><tr><th class="r">名次</th><th>校正前</th><th class="r">題數</th><th>校正後</th><th class="r">題數</th></tr></thead><tbody>${b.t1.slice(0,15).map((x,k)=>{const o=b.t0[k];return`<tr><td class="r n">${k+1}</td><td>${o?cmpTx(uname(o[0])):''}</td><td class="r n">${o?o[1]:''}</td><td>${link(x[0])}</td><td class="r n b">${x[1]}</td></tr>`}).join('')}</tbody></table></div>
   <p class="note">這張表每個單元只算自己的核心題。沙門氏菌、大腸桿菌、球蟲這類已拆成不同動物的單元，合計看下一張表，或在知識庫查上層主題。</p>
   <div class="row" style="margin-top:26px"><h3 style="margin:0">各單元的考頻差異</h3><span class="sp"></span><div class="seg" role="group" aria-label="排列順序">${[['n','依校正後題數'],['d','依變動大小']].map(([k,n])=>`<button data-a="cz" data-v="${b.s}:${k}" aria-pressed="${cz===k}">${n}</button>`).join('')}</div></div>
   <div class="scroll" style="margin-top:8px"><table class="weak cg dz"><thead><tr><th>單元</th><th class="r">校正前<br>主角</th><th class="r">校正後<br>核心</th><th class="r">移出</th><th class="r">補上</th><th class="r">核心考過<br>幾次</th><th class="r">次要</th><th class="r">鑑別</th><th class="r">背景</th><th class="r">僅選項</th></tr></thead><tbody>
-  ${show.map(([u,o,n,,s,d,k,op,,e1,add,gone,gl])=>{const t=[o===null?'新單元':'',FAM[u].size>1?'含下層單元':''].filter(Boolean).join('，'),w=b.note[u]||(gone.length?`移出的題目改列${to_(gl)}。`:'');return`<tr><td><a href="#disease-${u}">${E(uname(u))}</a>${t?`<small>（${t}）</small>`:''}${w?`<small class="w">${E(w)}</small>`:''}</td><td class="r n">${o??'—'}</td><td class="r n b">${n}</td><td class="r n">${gone.length?`<button class="lk" data-a="set" data-v="bo:${b.s}:${u}" aria-label="看移出「${E(uname(u))}」的 ${gone.length} 題">${gone.length}</button>`:'<span class="mute">0</span>'}</td><td class="r n">${add||'<span class="mute">0</span>'}</td><td class="r n">${e1}/${c.ex}</td>${[s,d,k,op].map(v=>`<td class="r n">${v||'<span class="mute">0</span>'}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>
+  ${show.map(([u,o,n,,s,d,k,op,,e1,add,gone,gl])=>{const t=[o===null?'新單元':'',FAM[u].size>1?'含下層單元':''].filter(Boolean).join('，'),w=b.note[u]||(gone.length?`移出的題目改列${to_(gl)}。`:'');return`<tr><td>${link(u)}${t?`<small>${cmpTx(`（${t}）`)}</small>`:''}${w?`<small class="w">${cmpTx(w)}</small>`:''}</td><td class="r n">${o??'—'}</td><td class="r n b">${n}</td><td class="r n">${gone.length?`<button class="lk" data-a="set" data-v="bo:${b.s}:${u}" aria-label="看移出「${E(uname(u))}」的 ${gone.length} 題">${gone.length}</button>`:'<span class="mute">0</span>'}</td><td class="r n">${add||'<span class="mute">0</span>'}</td><td class="r n">${e1}/${c.ex}</td>${[s,d,k,op].map(v=>`<td class="r n">${v||'<span class="mute">0</span>'}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>
   ${L.length>show.length?`<p style="margin-top:12px"><button class="btn" data-a="cmore" data-v="${b.s}">顯示全部 ${nf(L.length)} 個單元</button></p>`:''}
   <p class="note">只算${nm}的考卷。同一題在一個單元（含下層）只算一次，一題可以有好幾個核心單元，所以各列不能相加。點「移出」的題數可以看是哪些題目、校正前後各標了什麼。</p>
-  <details class="tp" id="gp-${b.s}"><summary><b>單元怎麼拆、怎麼併</b><span>${b.g.length} 組，附理由與題數</span></summary><dl class="why">${b.g.map(([z,a,o,n0,us,w])=>`<dt>${E(z)}<small>${E(a)}</small></dt><dd>${o?`舊單元 ${n0} 題 → `:''}${us.map(([u,n])=>`${link(u)}\u00a0${n}`).join('、')}<small>${E(w)}</small></dd>`).join('')}</dl><p class="note">數字是${nm}考卷的核心題數，含下層。</p></details></section>`;
+  <details class="tp" id="gp-${b.s}"><summary><b>單元怎麼拆、怎麼併</b><span>${b.g.length} 組，附理由與題數</span></summary><dl class="why">${b.g.map(([z,a,o,n0,us,w])=>`<dt>${cmpTx(z)}<small>${cmpTx(a)}</small></dt><dd>${o?`舊單元 ${n0} 題 → `:''}${us.map(([u,n])=>`${link(u)}\u00a0${n}`).join('、')}<small>${E(w)}</small></dd>`).join('')}</dl><p class="note">數字是${nm}考卷的核心題數，含下層。</p></details></section>`;
 }
 function consBox(x){
   const b=x.before,an=x.an,r=o=>`${o[1]}／${o[0]} 題`,row=(n,o)=>`<tr><td>${n}</td><td class="r n">${o[0]} 題</td><td class="r n b">${o[1]}（${pct(o[1],o[0])}）</td></tr>`,nq=new Set([...x.lv,...x.ct]).size,l2=x.lv2||[],nq2=new Set([...l2,...(x.ct2||[])]).size,sj=SUB.map(s=>[s[1],l2.filter(i=>i.split('-').at(-2)===s[0]).length]).filter(v=>v[1]).sort((p,q)=>q[1]-p[1]),dr=x.dr,tu=x.tu,mp=x.mp,trow=(n,o)=>`<tr><td>${n}</td><td class="r n">${o[0]} 筆</td><td class="r n b">${o[1]}（${pct(o[1],o[0])}）</td><td class="r n">${o[2]}</td><td class="r n">${o[3]}</td></tr>`;
@@ -1713,12 +1715,12 @@ function changePage(){
   ${c.bat.map(batBox).join('')}
   <section><h2>校正前的標記錯在哪裡</h2><p>校正前的 ${nf(od)} 筆主角標記是用關鍵字比對的，題幹或正解提到就算。例如問牛左心衰竭的聽診位置，正解寫到「二尖瓣」，就標成二尖瓣退化；問胰島素受體，就標成糖尿病；馬的 Theiler's disease 是肝病，卻標成泰勒焦蟲症。六科${left.length?'已校正的':''} ${nf(c.n)} 題合計：</p><div class="scroll"><table class="weak"><tbody>${[['P','仍是核心，或改列它的下層單元'],['S','題目有涉及，但主要考別的，改為次要'],['C','只是病例或計算題的情境，改為病例背景'],['D','要比較才能排除的選項，改為鑑別'],['O','只在選項出現，改為僅選項'],['X','關鍵字誤判，題目沒有考到，移除']].map(([k,n])=>`<tr><td>${n}</td><td class="r n">${nf(c.mv[k][0])} 筆</td><td class="r n">${pct(c.mv[k][0],od)}</td></tr>`).join('')}</tbody></table></div></section>
   <section><h2>13 個試行主題</h2><p>這些主題六科一起校正，題數是六科合計。為了和後來整科校正的分法一致，試行時交付過的 ${nf(pil)} 題裡，有 ${nf(c.re[0])} 題調整了關聯層級（其中 ${nf(c.re[1])} 題動到核心單元），另有 ${nf(c.re[2])} 題只改了課本章節。</p>${gs.map(g=>`<h3 class="gh">${E(lab[g])}</h3>${c.tp.filter(x=>x.g[0]===g).map(topicBox).join('')}`).join('')}</section>
-  <section><h2>規格指定的五題</h2><div class="scroll"><table class="weak cs"><thead><tr><th>題號</th><th>校正前的主角</th><th>校正後</th><th>理由</th></tr></thead><tbody>${c.cases.map(i=>`<tr><td>${E(qn(i))}</td><td>${OLD[i]?.[0].map(uname).map(E).join('、')||'無'}</td><td><div class="chips" style="margin:0">${cur(i)}</div></td><td>${E(WHY[i]?.n||'')}</td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:12px">${goSet('case','打開這五題')}</div></section>
+  <section><h2>規格指定的五題</h2><div class="scroll"><table class="weak cs"><thead><tr><th>題號</th><th>校正前的主角</th><th>校正後</th><th>理由</th></tr></thead><tbody>${c.cases.map(i=>`<tr><td>${cmpTx(qn(i))}</td><td>${OLD[i]?.[0].map(uname).map(cmpTx).join('、')||'無'}</td><td><div class="chips" style="margin:0">${cur(i)}</div></td><td>${cmpTx(WHY[i]?.n||'')}</td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:12px">${goSet('case','打開這五題')}</div></section>
   <section><h2>待確認清單</h2><p class="mute small">信心不高、或官方答案本身有疑問的題目，先保留候選分類，不硬歸。</p><ul class="fw">${c.pend.map(([i,f,n])=>`<li><b>${E(qn(i))}</b>（信心：${E(f)}）${E(n.replace(/\d{3}(-\d)?-(path|pharm|lab|med|inf|ph)-\d+ ?/g,x=>qn(x.trim())))}</li>`).join('')}${fl.map(r=>`<li><b>${E(qn(r.i))}</b>（你回報的）${E(r.fl)}</li>`).join('')}</ul><div class="row" style="margin-top:12px">${goSet('pend',`打開這 ${c.pend.length+fl.length} 題`)}${mine?goSet('mine',`看你改過分類的 ${mine} 題`):''}</div></section>
   <section><h2>AI 盲式複核一致率</h2><p>每一批校正完，從已校正的題目隨機抽樣，不看原本的分類重新判斷一次，再比對核心單元。</p><div class="scroll"><table class="weak nw bl"><thead><tr><th>範圍</th><th class="r">抽樣</th><th class="r">完全相同</th><th class="r">部分相同</th><th class="r">上下層</th><th class="r">不同</th><th class="r">確認原判斷<br>有誤</th></tr></thead><tbody>${bl.map(([n,b])=>`<tr><td>${n}</td><td class="r n">${b.n} 題</td><td class="r n b">${b.exact}（${pct(b.exact,b.n)}）</td><td class="r n">${b.part}</td><td class="r n">${b.kin||0}</td><td class="r n">${b.diff}</td><td class="r n">${b.fixed}</td></tr>`).join('')}</tbody></table></div><p style="margin-top:12px">不一致的題目都逐題檢討過，確認原本判斷有誤的已改正，其餘是兩種判斷都說得通。${sw?`把病例背景或僅選項當成核心的情形，${NUM[bl.length]}次抽樣共找到 ${sw} 題，已改正。`:`${NUM[bl.length]}次抽樣都沒有把病例背景或僅選項當成核心的情形。`}</p><p class="note">兩次判斷都由 Claude 完成，只能看出判斷穩不穩定，不等於專家驗證${left.length?'，也不能推論到還沒校正的題目':''}。整科校正的抽樣不含附圖題，也不含核對同類題時回頭看過的題目；附圖題另外全部對著圖核對過。</p><div class="row" style="margin-top:12px">${bl.map(([n,b,v])=>goSet(v,`看${n}不一致的 ${b.rows.length} 題`)).join('')}</div>
-  ${xk?`<h3 style="margin-top:26px">加抽的六種題型</h3><p>六科都校正完之後，再從各科沒抽過的題目裡，照容易分錯的題型各抽 ${xk.kinds[0].n} 題，共 ${xk.n} 題。這一次連出題方向和課本章節也一起比對。</p><div class="scroll"><table class="weak nw bl"><thead><tr><th>題型</th><th class="r">符合的<br>題數</th><th class="r">抽樣</th><th class="r">核心<br>完全相同</th><th class="r">部分相同</th><th class="r">上下層</th><th class="r">不同</th><th class="r">方向相同</th><th class="r">章節一致</th><th class="r">核心確認<br>有誤</th><th class="r">方向改正</th></tr></thead><tbody>${xk.kinds.map(k=>`<tr><td>${E(k.name)}</td><td class="r n">${nf(k.pool)}</td><td class="r n">${k.n}</td><td class="r n b">${k.exact}</td><td class="r n">${k.part}</td><td class="r n">${k.kin}</td><td class="r n">${k.diff}</td><td class="r n">${k.facet}</td><td class="r n">${k.chap}</td><td class="r n">${k.fixed}</td><td class="r n">${k.ffix}</td></tr>`).join('')}<tr><td><b>合計</b></td><td></td><td class="r n">${xk.n}</td><td class="r n b">${xk.exact}（${pct(xk.exact,xk.n)}）</td><td class="r n">${xk.part}</td><td class="r n">${xk.kin}</td><td class="r n">${xk.diff}</td><td class="r n">${xk.facet}（${pct(xk.facet,xk.n)}）</td><td class="r n">${xk.chap['相同']+xk.chap['另一主要章節']}（${pct(xk.chap['相同']+xk.chap['另一主要章節'],xk.n)}）</td><td class="r n">${xk.fixed}</td><td class="r n">${xk.ffix}</td></tr></tbody></table></div><p class="note">病例題指題幹有年齡、動物和就診經過的題目；跨科題指核心單元在別科另有專章；多疾病比較題指題目和選項一共牽涉四個以上的疾病。一題可能同時符合幾種題型，只算在抽到它的那一種。章節一致包括複核選到這一題的另一個主要章節（${xk.chap['另一主要章節']} 題）；另有 ${xk.chap['同章不同細項']} 題同章不同細項、${xk.chap['不同']} 題不同，逐題檢討後改正 ${xk.chfix} 題。確認有誤的 ${xk.fixed} 題改正後，又照同樣的錯誤型態掃過全題庫，樣本以外另改正 ${xk.also} 題。</p>`:''}</section>
+  ${xk?`<h3 style="margin-top:26px">加抽的六種題型</h3><p>六科都校正完之後，再從各科沒抽過的題目裡，照容易分錯的題型各抽 ${xk.kinds[0].n} 題，共 ${xk.n} 題。這一次連出題方向和課本章節也一起比對。</p><div class="scroll"><table class="weak nw bl"><thead><tr><th>題型</th><th class="r">符合的<br>題數</th><th class="r">抽樣</th><th class="r">核心<br>完全相同</th><th class="r">部分相同</th><th class="r">上下層</th><th class="r">不同</th><th class="r">方向相同</th><th class="r">章節一致</th><th class="r">核心確認<br>有誤</th><th class="r">方向改正</th></tr></thead><tbody>${xk.kinds.map(k=>`<tr><td>${cmpTx(k.name)}</td><td class="r n">${nf(k.pool)}</td><td class="r n">${k.n}</td><td class="r n b">${k.exact}</td><td class="r n">${k.part}</td><td class="r n">${k.kin}</td><td class="r n">${k.diff}</td><td class="r n">${k.facet}</td><td class="r n">${k.chap}</td><td class="r n">${k.fixed}</td><td class="r n">${k.ffix}</td></tr>`).join('')}<tr><td><b>合計</b></td><td></td><td class="r n">${xk.n}</td><td class="r n b">${xk.exact}（${pct(xk.exact,xk.n)}）</td><td class="r n">${xk.part}</td><td class="r n">${xk.kin}</td><td class="r n">${xk.diff}</td><td class="r n">${xk.facet}（${pct(xk.facet,xk.n)}）</td><td class="r n">${xk.chap['相同']+xk.chap['另一主要章節']}（${pct(xk.chap['相同']+xk.chap['另一主要章節'],xk.n)}）</td><td class="r n">${xk.fixed}</td><td class="r n">${xk.ffix}</td></tr></tbody></table></div><p class="note">病例題指題幹有年齡、動物和就診經過的題目；跨科題指核心單元在別科另有專章；多疾病比較題指題目和選項一共牽涉四個以上的疾病。一題可能同時符合幾種題型，只算在抽到它的那一種。章節一致包括複核選到這一題的另一個主要章節（${xk.chap['另一主要章節']} 題）；另有 ${xk.chap['同章不同細項']} 題同章不同細項、${xk.chap['不同']} 題不同，逐題檢討後改正 ${xk.chfix} 題。確認有誤的 ${xk.fixed} 題改正後，又照同樣的錯誤型態掃過全題庫，樣本以外另改正 ${xk.also} 題。</p>`:''}</section>
   ${c.cons?consBox(c.cons):''}
-  <section><h2>分類規則</h2><div class="scroll"><table class="weak nw"><thead><tr><th>關聯層級</th><th>什麼時候用</th><th>怎麼算</th></tr></thead><tbody>${LV.slice(0,5).map(([k,n,w])=>`<tr><td><b>${n}</b></td><td>${w}</td><td>${{P:'計入主要考頻，一題可以有好幾個核心',S:'另外統計，可選擇納入',D:'另外統計；題目明確要求比較時列核心',C:'不計入考頻',O:'不計入考頻，預設收起'}[k]}</td></tr>`).join('')}</tbody></table></div>
+  <section><h2>分類規則</h2><div class="scroll"><table class="weak nw"><thead><tr><th>關聯層級</th><th>什麼時候用</th><th>怎麼算</th></tr></thead><tbody>${LV.slice(0,5).map(([k,n,w])=>`<tr><td><b>${n}</b></td><td>${cmpTx(w)}</td><td>${cmpTx({P:'計入主要考頻，一題可以有好幾個核心',S:'另外統計，可選擇納入',D:'另外統計；題目明確要求比較時列核心',C:'不計入考頻',O:'不計入考頻，預設收起'}[k])}</td></tr>`).join('')}</tbody></table></div>
   <ul class="fw" style="margin-top:14px"><li>單元的大小以「一次複習得完的完整範圍」為準。貧血、肺炎這類範圍大的主題拆開；心絲蟲症、犬瘟熱這類單一疾病不拆，病原、病變、診斷、治療都算在一起。</li><li>疾病、病原、藥物、病變、症候群分開建立。有關係但不是同一件事的單元列在「容易混淆或相關的單元」，題數不合併。</li><li>一種病原只造成一種病時，病原直接連到那個病。大腸桿菌、葡萄球菌、多殺性巴氏桿菌、支氣管敗血博德氏桿菌、貓冠狀病毒會造成好幾種病，另立病原單元；題目只寫菌名或病毒名時連到病原，不連到疾病。</li><li>要跨疾病比較才答得出來的題目，例如病毒分類、法定傳染病分類、傳播途徑、包涵體，核心包括那個觀念單元；正解的疾病列核心或次要，其他選項列鑑別或僅選項。只問單一疾病的病原分類時，核心就是那個病。</li><li>問「某個病用什麼藥」，疾病和藥物類別都列核心；只問藥物的機轉、分類、副作用時，核心是藥物，適應症列次要。</li><li>麻醉、手術和檢查方法各有自己的單元。病例題問的是麻醉監控、縫合或檢查判讀時，核心是那個單元，病人原本的病列病例背景。</li><li>選項只寫藥名、檢驗名、染色法、血球形態、解剖位置、媒介或犬種時，不連到它讓人聯想到的疾病。</li><li>一題可以屬於幾個章節和單元，題目只存一份。同一章節、同一上層裡，同一題只算一次。</li><li>反覆出題分成原題、小改、換問法、正反互換。同一個病但考不同知識的題目，不算重複。</li></ul></section>
   <section><h2>${left.length?'限制與下一批':'限制'}</h2><ul class="fw">${left.length?`<li>還有 ${nf(c.total-c.n)} 題沒有逐題校正：${left.map(([s,x])=>`${s[1]} ${nf(x.all-x.n)}`).join('、')}。這些題目用的是舊標記，題數通常偏高，六科合計的排行還不能當成定論；已全部校正的科目可以單獨看。</li><li>已拆開的單元，其他科還沒校正的題目仍掛在上層，所以下層單元的六科題數會再增加。</li>`:'<li>逐題校正和複核都由 Claude 完成，沒有獸醫師逐題審過。</li>'}<li>有 ${nf(IDX.filter(r=>r.v&&!r.b.P.length).length)} 題考的知識沒有合適的單元，只連到章節。</li><li>多章節關聯除了少數逐題指定，其餘是由核心單元對應的課本章節推定，沒有逐頁核對教科書。</li><li>每個單元的別名、舊稱、學名和相關詞都分開列，是 Claude 依一般獸醫學知識整理的，沒有逐條查教科書。</li><li>${DL.some(d=>!d.c.length)?`還有 ${nf(DL.filter(d=>!d.c.length).length)} 個單元沒有重點內容，先列上層單元的重點。`:'每個單元都有重點內容。'}重點內容由 Claude 依一般獸醫學知識與歷年官方答案整理，未逐條對照教科書。</li><li>反向題只標示作答方向與官方答案，理由和正確敘述沒有代為編寫。</li><li>題目的正解以考選部公告為準，沒有逐題查證公告答案是否正確。</li>${left.length?`<li>下一批是${left[0][0][2]} ${nf(left[0][1].all-left[0][1].n)} 題${left.length>1?`，接著${left.slice(1).map(x=>x[0][1]).join('、')}`:''}。</li>`:''}</ul></section>`;
 }
@@ -1862,7 +1864,7 @@ function drawPane(k,force){
   $$('[aria-current]',e).forEach(a=>a.removeAttribute('aria-current'));const c=$(`.pl a[href="#${CSS.escape(pg.b+'-'+pg.a)}"]`,e);
   if(c){c.setAttribute('aria-current','page');const l=$('.pl',e),r=c.getBoundingClientRect(),q=l.getBoundingClientRect();if(q.height&&(r.top<q.top+30||r.bottom>q.bottom-30))l.scrollTop+=r.top-q.top-q.height*.35}
 }
-const paneRows=()=>{const L=wikiList();return`<ul class="pr1">${L.slice(0,200).map(d=>`<li><a href="#disease-${d.id}" data-tab="k"${d.id===pg.a?' aria-current="page"':''}><span class="nm">${E(uname(d.id))}</span><span class="n">${wn(d)}</span></a></li>`).join('')}</ul>${L.length>200?'<p class="note">只列前 200 個，用上面的欄位縮小範圍。</p>':''}`};
+const paneRows=()=>{const L=wikiList();return`<ul class="pr1">${L.slice(0,200).map(d=>`<li><a href="#disease-${d.id}" data-tab="k"${d.id===pg.a?' aria-current="page"':''}><span class="nm">${cmpTx(uname(d.id))}</span><span class="n">${wn(d)}</span></a></li>`).join('')}</ul>${L.length>200?'<p class="note">只列前 200 個，用上面的欄位縮小範圍。</p>':''}`};
 function foot(){$('#foot').innerHTML='<p>試題與答案取自考選部考畢試題查詢平臺。題數是歷年統計，不代表下次一定會考。<a href="#source">資料來源</a></p>'}
 
 // 重畫前記下焦點在哪個控制項，畫完還原，鍵盤操作才不會跳回開頭

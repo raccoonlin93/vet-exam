@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW" data-fs="1" data-dn="1" data-b="home" class="nobar">
+<html lang="zh-Hant-TW" data-fs="1" data-dn="1" data-b="home" data-theme="light" class="nobar">
 <head>
 <meta charset="utf-8">
+<script>try{if(localStorage.getItem('vet:dark')==='1')document.documentElement.dataset.theme='dark'}catch{}</script>
 <title>獸醫國考考點庫</title>
 <meta name="description" content="獸醫師專技高考 100 年起歷屆試題，依六科章節與疾病、藥物等主題整理重點與考題，可練習作答、複習錯題與寫筆記。">
 <meta property="og:title" content="獸醫國考考點庫">
@@ -21,6 +22,7 @@
   <nav aria-label="主要功能"><a href="#home" data-n="home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l-2 0l9-9l9 9l-2 0M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/></svg>首頁</a><a href="#learn" data-n="learn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M12 12h8M15 18h5M5 6v.01M8 12v.01M11 18v.01"/></svg>科目學習</a><a href="#disease" data-n="disease"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6l0 13M12 6l0 13M21 6l0 13"/></svg>知識庫</a><a href="#bank" data-n="bank"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2M9 9l1 0M9 13l6 0M9 17l6 0"/></svg>歷屆題庫</a><a href="#review" data-n="review"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-11a1 1 0 0 1-1-1v-14a1 1 0 0 1 1-1m3 0v18M13 8l2 0M13 12l2 0"/></svg>我的複習</a></nav>
   <button class="acb" data-a="acct" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg><span data-acct>登入</span></button>
   <nav class="sub" aria-label="其他頁面"><a href="#source"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 9h.01M11 12h1v4h1"/></svg>資料來源</a></nav>
+  <button class="thm" data-a="theme"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1-8.313-12.454z"/></svg><span>改用深色</span></button>
   <button class="fold" data-a="fold" aria-label="收合或展開側邊欄"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2l0-12M9 4l0 16"/></svg><span>收合側邊欄</span></button>
 </div>
 <aside class="pane" id="pane" aria-label="清單"></aside>

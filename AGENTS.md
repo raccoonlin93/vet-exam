@@ -20,7 +20,7 @@
 | `app.js` | 全部功能，沒有使用框架 |
 | `data/index.json` | 每題的分類與標籤 |
 | `data/q-*.json` | 各科題目：path 病理、pharm 藥理、lab 實診、med 普疾、inf 傳染、ph 公衛 |
-| `data/diseases.json` | 疾病百科 |
+| `data/diseases.json` | 知識庫的單元：疾病、藥物、病原、檢驗、觀念與法規 |
 | `data/img.json`、`i/` | 圖片尺寸與考題圖片 |
 | `cloud.js` | Google 登入與雲端紀錄（Firebase 免費方案） |
 | `lib/` | Firebase 官方程式 13.5.1 版，不要手動修改 |
@@ -32,6 +32,7 @@
 ## 登入與紀錄
 
 - 沒登入：紀錄存在瀏覽器（localStorage，`vet:p:` 開頭）。登入後：存在 `users/<使用者>/rec` 與 `users/<使用者>/ov`，沒送出的先留在 `vet:pend:<使用者>`。
+- `vet:ui3` 是畫面設定，`vet:pos` 是章節與單元頁上次停留的位置。兩者只存在這台裝置，`vet:pos` 登出時會清掉。
 - 每個人只能讀寫自己的紀錄，不可放寬規則。不可在網頁裡讀取其他人的資料。
 - `cloud.js` 裡的 `apiKey` 是 Firebase 的公開設定，不是密碼。Firebase 的服務帳戶金鑰才是密碼，絕對不可放進專案。
 - 改到存檔時，要測兩台裝置同時作答、斷線後補存、換帳號、登出再登入，紀錄都不能少。

@@ -10,7 +10,7 @@ const BOOK={path:['Pathologic Basis of Veterinary Disease','Zachary 編，第 7 
   pharm:['Handbook of Veterinary Pharmacology','Hsu 編，第一版，2008','章次依這本書的目錄，章內細項為自行整理；「中毒與解毒」「維生素與礦物質」兩章是原書目錄沒有的。「教材目錄」可以改看英文第一版或中文第二版各自的目錄與頁碼。'],
   lab:['獸醫實驗診斷學提要','修增第六版','章、節、項都依這本書的目錄。'],med:['','','沒有指定課本，章節依一般普通疾病學教科書的架構整理。'],inf:['','','沒有指定課本，章節依一般傳染病學教科書的架構整理。'],ph:['','','沒有指定課本，章節依一般公共衛生學教科書的架構整理。']};
 const OVV={path:2,pharm:2,lab:3};
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('vet:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('vet:'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('vet:'+k)}catch{}}};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('vet:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('vet:'+k,JSON.stringify(v));return true}catch{return false}},del(k){try{localStorage.removeItem('vet:'+k)}catch{}}};
 // 題目與單元的關聯層級；M 是舊標記的「提及」（只出現在其他選項），還沒分級
 const LV=[['P','核心','不懂這個單元就答不出來'],['S','次要','題目確實涉及，但主要考的是別的內容'],['D','鑑別','要和它比較才能排除'],['C','病例背景','只是病例或計算題的情境，換成別的疾病解法也一樣'],['O','僅選項','只出現在選項，不構成考點'],['M','提及','舊標記：只出現在其他選項，還沒逐題分級']];
 const LN=Object.fromEntries(LV.map(x=>[x[0],x[1]])),LW=Object.fromEntries(LV.map(x=>[x[0],x[2]])),ALL='PSDCOM';
@@ -24,7 +24,7 @@ const day=864e5,ago=t=>{const a=new Date(t).setHours(0,0,0,0),b=new Date().setHo
 const phone=matchMedia('(max-width:720px)'),calm=matchMedia('(prefers-reduced-motion:reduce)');
 
 /* 線條圖示：取自 Tabler Icons（MIT 授權） */
-const IC={"book":"M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6l0 13M12 6l0 13M21 6l0 13","user":"M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2","chart":"M3 13a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-6M15 9a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-10M9 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-14M4 20h14","paper":"M14 3v4a1 1 0 0 0 1 1h4M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2M9 9l1 0M9 13l6 0M9 17l6 0","note":"M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-11a1 1 0 0 1-1-1v-14a1 1 0 0 1 1-1m3 0v18M13 8l2 0M13 12l2 0","diff":"M11 16h10M11 16l4 4M11 16l4-4M13 8h-10M13 8l-4 4M13 8l-4-4","info":"M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 9h.01M11 12h1v4h1","cal":"M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-12M16 3v4M8 3v4M4 11h16","dots":"M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0","search":"M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M21 21l-6-6","adj":"M12 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 6l8 0M16 6l4 0M6 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 12l2 0M10 12l10 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 18l11 0M19 18l1 0","x":"M18 6l-12 12M6 6l12 12","check":"M5 12l5 5l10-10","down":"M6 9l6 6l6-6","right":"M9 6l6 6l-6 6","mark":"M18 7v14l-6-4l-6 4v-14a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4","pen":"M4 20h4l10.5-10.5a2.828 2.828 0 1 0-4-4l-10.5 10.5v4M13.5 6.5l4 4","tag":"M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592-5.592a2.41 2.41 0 0 0 0-3.408l-7.71-7.71a2 2 0 0 0-1.414-.586h-5.172a3 3 0 0 0-3 3","bulb":"M3 12h1m8-9v1m8 8h1m-15.4-6.4l.7 .7m12.1-.7l-.7 .7M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0-1 3a2 2 0 0 1-4 0a3.5 3.5 0 0 0-1-3M9.7 17l4.6 0","redo":"M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4","rep":"M4 12v-3a3 3 0 0 1 3-3h13m-3-3l3 3l-3 3M20 12v3a3 3 0 0 1-3 3h-13m3 3l-3-3l3-3","wrong":"M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 10l4 4m0-4l-4 4","ey":"M10 12a2 2 0 1 0 4 0a2 2 0 0 0-4 0M21 12c-2.4 4-5.4 6-9 6c-3.6 0-6.6-2-9-6c2.4-4 5.4-6 9-6c3.6 0 6.6 2 9 6","home":"M5 12l-2 0l9-9l9 9l-2 0M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6","toc":"M9 6h11M12 12h8M15 18h5M5 6v.01M8 12v.01M11 18v.01","top":"M11 6h9M11 12h9M12 18h8M4 16a2 2 0 1 1 4 0c0 .591-.5 1-1 1.5l-3 2.5h4M6 10v-6l-2 2","dis":"M6 4h-1a2 2 0 0 0-2 2v3.5a5.5 5.5 0 0 0 11 0v-3.5a2 2 0 0 0-2-2h-1M8 15a6 6 0 1 0 12 0v-3M11 3v2M6 3v2M18 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0","aa":"M3 7v-2h13v2M10 5v14M12 19h-4M15 13v-1h6v1M18 12v7M17 19h2","more":"M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 19a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0","hist":"M12 7v5l3 3M13 20.94a9 9 0 1 0-4.087-.49M4 21h5v-5","flag":"M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1-7 0a5 5 0 0 0-7 0v-9M5 21v-7","pane":"M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2l0-12M9 4l0 16","copy":"M7 9.667a2.667 2.667 0 0 1 2.667-2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1-2.667 2.667h-8.666a2.667 2.667 0 0 1-2.667-2.667l0-8.666M4.012 16.737a2.005 2.005 0 0 1-1.012-1.737v-10c0-1.1 .9-2 2-2h10c.75 0 1.158 .385 1.5 1","stem":"M4 6l16 0M4 12l10 0M4 18l14 0","prac":"M4 20h4l10.5-10.5a2.828 2.828 0 1 0-4-4l-10.5 10.5v4M13.5 6.5l4 4M15 19l2 2l4-4","back":"M15 6l-6 6l6 6","img":"M15 8h.01M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-12a3 3 0 0 1-3-3v-12M3 16l5-5c.928-.893 2.072-.893 3 0l5 5M14 14l1-1c.928-.893 2.072-.893 3 0l3 3","eyeo":"M10.585 10.587a2 2 0 0 0 2.829 2.828M16.681 16.673a8.717 8.717 0 0 1-4.681 1.327c-3.6 0-6.6-2-9-6c1.272-2.12 2.712-3.678 4.32-4.674m2.86-1.146a9.055 9.055 0 0 1 1.82-.18c3.6 0 6.6 2 9 6c-.666 1.11-1.379 2.067-2.138 2.87M3 3l18 18","up":"M6 15l6-6l6 6","plus":"M12 5l0 14M5 12l14 0","sort":"M3 9l4-4l4 4m-4-4v14M21 15l-4 4l-4-4m4 4v-14","zin":"M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M7 10l6 0M10 7l0 6M21 21l-6-6","au":"M12 5l0 14M18 11l-6-6M6 11l6-6","ad":"M12 5l0 14M18 13l-6 6M6 13l6 6","moon":"M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1-8.313-12.454z","sun":"M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M3 12h1M12 3v1M20 12h1M12 20v1M5.6 5.6l.7 .7M18.4 5.6l-.7 .7M17.7 17.7l.7 .7M6.3 17.7l-.7 .7"};
+const IC={"book":"M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6l0 13M12 6l0 13M21 6l0 13","user":"M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2","chart":"M3 13a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-6M15 9a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-10M9 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-14M4 20h14","paper":"M14 3v4a1 1 0 0 0 1 1h4M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2M9 9l1 0M9 13l6 0M9 17l6 0","note":"M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-11a1 1 0 0 1-1-1v-14a1 1 0 0 1 1-1m3 0v18M13 8l2 0M13 12l2 0","diff":"M11 16h10M11 16l4 4M11 16l4-4M13 8h-10M13 8l-4 4M13 8l-4-4","info":"M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 9h.01M11 12h1v4h1","cal":"M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-12M16 3v4M8 3v4M4 11h16","dots":"M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0","search":"M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M21 21l-6-6","adj":"M12 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 6l8 0M16 6l4 0M6 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 12l2 0M10 12l10 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 18l11 0M19 18l1 0","x":"M18 6l-12 12M6 6l12 12","check":"M5 12l5 5l10-10","down":"M6 9l6 6l6-6","right":"M9 6l6 6l-6 6","mark":"M18 7v14l-6-4l-6 4v-14a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4","pen":"M4 20h4l10.5-10.5a2.828 2.828 0 1 0-4-4l-10.5 10.5v4M13.5 6.5l4 4","tag":"M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592-5.592a2.41 2.41 0 0 0 0-3.408l-7.71-7.71a2 2 0 0 0-1.414-.586h-5.172a3 3 0 0 0-3 3","bulb":"M3 12h1m8-9v1m8 8h1m-15.4-6.4l.7 .7m12.1-.7l-.7 .7M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0-1 3a2 2 0 0 1-4 0a3.5 3.5 0 0 0-1-3M9.7 17l4.6 0","redo":"M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4","rep":"M4 12v-3a3 3 0 0 1 3-3h13m-3-3l3 3l-3 3M20 12v3a3 3 0 0 1-3 3h-13m3 3l-3-3l3-3","wrong":"M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M10 10l4 4m0-4l-4 4","ey":"M10 12a2 2 0 1 0 4 0a2 2 0 0 0-4 0M21 12c-2.4 4-5.4 6-9 6c-3.6 0-6.6-2-9-6c2.4-4 5.4-6 9-6c3.6 0 6.6 2 9 6","home":"M5 12l-2 0l9-9l9 9l-2 0M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6","toc":"M9 6h11M12 12h8M15 18h5M5 6v.01M8 12v.01M11 18v.01","top":"M11 6h9M11 12h9M12 18h8M4 16a2 2 0 1 1 4 0c0 .591-.5 1-1 1.5l-3 2.5h4M6 10v-6l-2 2","dis":"M6 4h-1a2 2 0 0 0-2 2v3.5a5.5 5.5 0 0 0 11 0v-3.5a2 2 0 0 0-2-2h-1M8 15a6 6 0 1 0 12 0v-3M11 3v2M6 3v2M18 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0","aa":"M3 7v-2h13v2M10 5v14M12 19h-4M15 13v-1h6v1M18 12v7M17 19h2","more":"M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 19a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0","hist":"M12 7v5l3 3M13 20.94a9 9 0 1 0-4.087-.49M4 21h5v-5","flag":"M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1-7 0a5 5 0 0 0-7 0v-9M5 21v-7","pane":"M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2l0-12M9 4l0 16","copy":"M7 9.667a2.667 2.667 0 0 1 2.667-2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1-2.667 2.667h-8.666a2.667 2.667 0 0 1-2.667-2.667l0-8.666M4.012 16.737a2.005 2.005 0 0 1-1.012-1.737v-10c0-1.1 .9-2 2-2h10c.75 0 1.158 .385 1.5 1","stem":"M4 6l16 0M4 12l10 0M4 18l14 0","prac":"M4 20h4l10.5-10.5a2.828 2.828 0 1 0-4-4l-10.5 10.5v4M13.5 6.5l4 4M15 19l2 2l4-4","back":"M15 6l-6 6l6 6","img":"M15 8h.01M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-12a3 3 0 0 1-3-3v-12M3 16l5-5c.928-.893 2.072-.893 3 0l5 5M14 14l1-1c.928-.893 2.072-.893 3 0l3 3","eyeo":"M10.585 10.587a2 2 0 0 0 2.829 2.828M16.681 16.673a8.717 8.717 0 0 1-4.681 1.327c-3.6 0-6.6-2-9-6c1.272-2.12 2.712-3.678 4.32-4.674m2.86-1.146a9.055 9.055 0 0 1 1.82-.18c3.6 0 6.6 2 9 6c-.666 1.11-1.379 2.067-2.138 2.87M3 3l18 18","up":"M6 15l6-6l6 6","plus":"M12 5l0 14M5 12l14 0","sort":"M3 9l4-4l4 4m-4-4v14M21 15l-4 4l-4-4m4 4v-14","zin":"M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M7 10l6 0M10 7l0 6M21 21l-6-6","au":"M12 5l0 14M18 11l-6-6M6 11l6-6","ad":"M12 5l0 14M18 13l-6 6M6 13l6 6","moon":"M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1-8.313-12.454z","minus":"M7 12l10 0","watch":"M5 13a7 7 0 1 0 14 0a7 7 0 0 0-14 0M14.5 10.5l-2.5 2.5M17 8l1-1M14 3h-4","grid":"M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-4M14 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-4M4 15a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-4M14 15a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1l0-4","help":"M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 17v.01M12 13.5a1.5 1.5 0 0 1 1-1.5a2.6 2.6 0 1 0-3-4","strike":"M5 12l14 0M16 6.5a4 2 0 0 0-4-1.5h-1a3.5 3.5 0 0 0 0 7h2a3.5 3.5 0 0 1 0 7h-1.5a4 2 0 0 1-4-1.5","sun":"M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M3 12h1M12 3v1M20 12h1M12 20v1M5.6 5.6l.7 .7M18.4 5.6l-.7 .7M17.7 17.7l.7 .7M6.3 17.7l-.7 .7"};
 const ic=(n,c='')=>`<svg class="i${c&&' '+c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 /* ───────── 反向題的關鍵否定詞 ─────────
    只處理標為反向題的題目，挑出真正決定作答方向的那個詞：先看問詞（何者、何種…）後面的第一個，
@@ -50,8 +50,8 @@ function negAt(r,t){
 const F0={kw:'',sub:'',topic:'',exam:'',y:'',dis:'',own:'',lv:'',st:'',sim:'',rep:'',wide:'',ng:'',fc:'',an:'',og:'',cs:'',img:'',set:'',ids:'',no:'',sort:'new'};
 const D0={v:1,yr:store.get('ui2',{}).yr??null,mode:'fast',ans:false,fs:1,dn:1,one:true,pn:0,
   learn:{sub:'path',vw:'toc',so:'toc',bv:'u',op:{},sc:'',kso:'e',kch:'',cch:''},dis:{q:'',cat:'all',so:'n',sub:'',g:'',o:'',k:'',x:'',xs:'P',xl:'up'},bank:{...F0},
-  stat:{sub:'path',vw:'bar',lv:'chap',so:'n',raw:0,win:5},pr:{set:'all',n:10,ord:'r'},sq:[]};
-let S=(o=>{const s={...D0,...o};for(const k of['learn','dis','bank','stat','pr'])s[k]={...D0[k],...o[k]};if(s.mode!=='stem')s.mode='fast';if(s.learn.vw==='stat')s.learn.vw='toc';if(s.stat.vw==='raw')s.stat.vw='bar';return s})(store.get('ui3',{})),noPos=0;   // 考頻分析與原始數據是次要的看法，下次開啟從章節目錄、章節比較開始
+  stat:{sub:'path',vw:'bar',lv:'chap',so:'n',raw:0,win:5},pr:{set:'all',n:10,ord:'r'},mx:{ex:'',md:'l'},sq:[]};   // mx：正式模考上次選的考次（空白＝最新）與成績顯示方式
+let S=(o=>{const s={...D0,...o};for(const k of['learn','dis','bank','stat','pr','mx'])s[k]={...D0[k],...o[k]};if(s.mode!=='stem')s.mode='fast';if(s.learn.vw==='stat')s.learn.vw='toc';if(s.stat.vw==='raw')s.stat.vw='bar';return s})(store.get('ui3',{})),noPos=0;   // 考頻分析與原始數據是次要的看法，下次開啟從章節目錄、章節比較開始
 let sT;const saveUI=()=>{clearTimeout(sT);sT=setTimeout(()=>store.set('ui3',S),250)};
 /* 這一次的作答狀態（題號為鍵）：live 這次選的選項；seen 作答之前就看過答案或解析。
    seen 記的是看的時間，有值時之後選的選項只給對錯，不寫進作答紀錄（見 pick）。先作答、後看答案不算。只有「重作」和開始新的練習會清掉。
@@ -81,30 +81,46 @@ const allText=()=>Promise.all(SUB.map(s=>loadText(s[0])));
 /* ───────── 個人紀錄（沒登入存在這台裝置；登入後存到雲端，見 cloud.js） ─────────
    cloud：local＝沒登入；wait＝已登入、等雲端第一次回應；ok＝已同步；off＝連不上
    登入後的變更先放 pend（同時寫進本機，依帳號分開），雲端收到才刪掉，斷線也不會掉紀錄。
-   ans 作答、mk 收藏與筆記、ex 解析：以考卷分組；un 單元與章節的收藏、筆記、熟悉度；rd 最近閱讀與未完成的練習；ov 自己改過的分類。 */
-const P={ans:{},mk:{},ex:{},un:{},rd:{},ov:{}},KS=['ans','mk','ex','un','rd'];let api=null,me=store.get('me',null),uid=me?.id||null,ready=false,cloud='local';
+   ans 作答、mk 收藏與筆記、ex 解析：以考卷分組；un 單元與章節的收藏、筆記、熟悉度；rd 最近閱讀與未完成的練習；ov 自己改過的分類；
+   mr 進行中的模考、mx 已交卷的模考：以考卷分組，一場一筆（格式見「正式模考」）。 */
+const P={ans:{},mk:{},ex:{},un:{},rd:{},mr:{},mx:{},ov:{}},KS=['ans','mk','ex','un','rd','mr','mx'];let api=null,me=store.get('me',null),uid=me?.id||null,ready=false,cloud='local';
 const paper=i=>i.slice(0,i.lastIndexOf('-')),num=i=>String(+i.slice(i.lastIndexOf('-')+1));
 const get=(k,i)=>P[k][paper(i)]?.[num(i)];
-const ts=(k,v)=>(k==='ans'?v?.t:v?.at)||0;
+const ts=(k,v)=>(k==='ans'?v?.t:k==='mx'?v?.te:v?.at)||0;
+/* 同一場模考有兩個版本時（另一個分頁、另一台裝置）留哪一個：
+   mr　已經結束的（null）優先，其次看走到哪個階段，再看改過幾次，所以舊版本不會蓋掉新的作答；
+   mx　只認先交卷的那一份，交卷後不再改變。
+   over 把兩份紀錄併起來；其他種類照舊，後面的蓋掉前面的 */
+const isM=k=>k==='mr'||k==='mx',MST={r:0,w:1,x:2};
+const mxWin=(k,a,b)=>k==='mx'?!a||b&&b.te<a.te?b:a:a===null||b===null?null:!a||b&&(MST[b.st]-MST[a.st]||(b.rv||0)-(a.rv||0)||(b.at||0)-(a.at||0))>0?b:a;
+const over=(k,a,b)=>{if(!isM(k))return{...a,...b};const o={...a};for(const n in b)o[n]=n in o?mxWin(k,o[n],b[n]):b[n];return o};
 let pend={};const busy={},tm={};
-const keep=k=>store.set('p:'+k,P[k]),keepPend=()=>{if(uid)store.set('pend:'+uid,pend)};
-function putB(k,p,n,v){
-  (P[k][p]??={})[n]=v;
-  if(cloud==='local'){keep(k);return}
-  const id=k+'~'+p;(pend[id]??={})[n]=v;keepPend();later(id,k==='rd'?4000:600);
+// 模考的紀錄寫進本機前，先併入其他分頁剛存的，不整份蓋掉。gone：這次已經送出、可以從待送清單拿掉的
+const keep=k=>{if(isM(k)){const o=store.get('p:'+k,{});for(const p in o)P[k][p]=over(k,o[p],P[k][p])}return store.set('p:'+k,P[k])};
+function keepPend(id0,gone={}){
+  if(!uid)return true;const o={...pend},st=store.get('pend:'+uid,{});
+  for(const id in st){const k=id.slice(0,2);if(id[2]==='~'&&isM(k))for(const n in st[id]){const v=st[id][n];if(id===id0&&n in gone&&mxWin(k,gone[n],v)===gone[n])continue;o[id]=over(k,{[n]:v},o[id])}}
+  return store.set('pend:'+uid,o);
+}
+/* 回傳這台裝置有沒有存成功。模考作答中每一題都會存進本機，送雲端則最多 15 秒一次（hold），節省免費額度 */
+function putB(k,p,n,v,hold){return putAll(k,p,{[n]:v},hold)}
+function putAll(k,p,o,hold){
+  Object.assign(P[k][p]??={},o);
+  if(cloud==='local')return keep(k);
+  const id=k+'~'+p;Object.assign(pend[id]??={},o);const ok=keepPend();later(id,hold?15000:k==='rd'?4000:600,hold);return ok;
 }
 const put=(k,i,v)=>putB(k,paper(i),num(i),v);
-const later=(id,ms)=>{clearTimeout(tm[id]);tm[id]=setTimeout(()=>flush(id),ms)};
+const later=(id,ms,hold)=>{if(hold&&tm[id])return;clearTimeout(tm[id]);tm[id]=setTimeout(()=>{tm[id]=0;flush(id)},ms)};
 const LATE='雲端目前連不上，紀錄先存在這台裝置，連上後會自動補存。';
 async function flush(id){
   if(cloud!=='ok'||busy[id]||!pend[id])return;busy[id]=true;
   const sent={...pend[id]};let wait=0;
   try{
     await api.save(uid,id,sent);
-    const d=pend[id];for(const n in sent)if(d[n]===sent[n])delete d[n];if(!Object.keys(d).length)delete pend[id];
-    keepPend();say('');
+    const d=pend[id]||{};for(const n in sent)if(d[n]===sent[n])delete d[n];if(!Object.keys(d).length)delete pend[id];
+    keepPend(id,sent);say('');
   }catch(e){say(e?.code==='resource-exhausted'?'網站今天的雲端額度用完了，紀錄先存在這台裝置，之後會自動補存。':LATE);wait=e?.code==='resource-exhausted'?6e5:3e4}
-  busy[id]=false;if(pend[id])later(id,wait||300);
+  busy[id]=false;if(pend[id])later(id,wait||(id.startsWith('mr~')?15000:300));
 }
 let sayMsg='';function say(t){if(t===sayMsg)return;sayMsg=t;const m=$('#msg');m.textContent=t;m.hidden=!t}
 // 本機紀錄：沒登入時存的、登入後還沒送出的、上次從雲端帶回來的
@@ -112,8 +128,8 @@ function readLocal(){
   for(const k of[...KS,'ov'])P[k]=store.get('p:'+k,{});
   if(!uid)return;
   pend=store.get('pend:'+uid,{});
-  for(const[id,o]of Object.entries(store.get('c:'+uid+':rec',{}).d||{})){const[k,p]=id.split('~');if(P[k])P[k][p]={...o,...P[k][p]}}
-  for(const[id,o]of Object.entries(pend)){const[k,p]=id.split('~');if(P[k])P[k][p]={...P[k][p],...o}}
+  for(const[id,o]of Object.entries(store.get('c:'+uid+':rec',{}).d||{})){const[k,p]=id.split('~');if(P[k])P[k][p]=over(k,o,P[k][p])}
+  for(const[id,o]of Object.entries(pend)){const[k,p]=id.split('~');if(P[k])P[k][p]=over(k,P[k][p],o)}
   P.ov={...store.get('c:'+uid+':ov',{}).d,...P.ov};
 }
 const loadCloud=()=>import('./cloud.js').then(m=>api=m);
@@ -140,8 +156,8 @@ function attach(){
       keepPend();for(const k of KS)store.del('p:'+k);
       clearTimeout(t);cloud='ok';say('');
     }
-    for(const[id,o]of Object.entries(got)){const[k,p]=id.split('~');if(P[k]&&p)P[k][p]=cloud==='ok'?{...o,...pend[id]}:{...o,...P[k][p]}}
-    if(cloud==='ok')for(const id in pend)if(!busy[id])later(id,300);
+    for(const[id,o]of Object.entries(got)){const[k,p]=id.split('~');if(!P[k]||!p)continue;if(isM(k)){mxMerge(k,p,id,o);continue}P[k][p]=cloud==='ok'?{...o,...pend[id]}:{...o,...P[k][p]}}
+    if(cloud==='ok')for(const id in pend)if(!busy[id])later(id,300,id.startsWith('mr~'));
     softRefresh();
   },fail);
   api.watch(uid,'ov',(got,fresh)=>{
@@ -149,6 +165,16 @@ function attach(){
     if(fresh)for(const[i,v]of Object.entries(store.get('p:ov',{})))if((v.at||0)>(got[i]?.at??-1))sendOv(i,v);
     if(ch){applyIf();softRefresh()}
   },()=>{});
+}
+
+// 雲端送來的模考紀錄：雲端比較新就用雲端的，並取消還沒送出的舊版本；這裡比較新而雲端被別台裝置的舊版本蓋掉時，再送一次
+function mxMerge(k,p,id,o){
+  const c=over(k,P[k][p]||{},pend[id]),out=over(k,o,c),drop={};P[k][p]=out;if(cloud!=='ok')return;
+  for(const n in o){
+    if(pend[id]&&n in pend[id]){if(pend[id][n]!==null&&mxWin(k,pend[id][n],o[n])===o[n])drop[n]=o[n]}
+    else if(n in c&&JSON.stringify(out[n])!==JSON.stringify(o[n])&&mxWin(k,o[n],c[n])!==o[n]){(pend[id]??={})[n]=out[n];keepPend();later(id,300)}
+  }
+  for(const n in drop)delete pend[id][n];if(pend[id]&&!Object.keys(pend[id]).length)delete pend[id];if(Object.keys(drop).length)keepPend(id,drop);
 }
 
 /* ───────── 登入 ───────── */
@@ -430,7 +456,7 @@ function yrPop(){
 let dark=store.get('dark',0)===1;const thmT=()=>dark?'改用淺色':'改用深色',thmI=()=>ic(dark?'sun':'moon');
 function look(){const d=document.documentElement;d.dataset.fs=S.fs;d.dataset.dn=S.dn;d.dataset.theme=dark?'dark':'light';const b=$('.thm');if(b)b.innerHTML=`${thmI()}<span>${thmT()}</span>`}
 // 閱讀設定：題目只看題幹（練習時不提供）、字級與間距。答案由清單上方與每一題的按鈕控制，這裡不重複放
-const aaPop=()=>`${pg.run?'':`<div class="set"><span>題目</span>${seg('mode','題目',[['fast','完整題目'],['stem','只看題幹']],S.mode,'w')}</div>`}<div class="set"><span>題目字級</span>${seg('fs','題目字級',[[0,'小'],[1,'標準'],[2,'大'],[3,'特大']],S.fs,'w')}</div>
+const aaPop=()=>mxIn()?mxAa():`${pg.run?'':`<div class="set"><span>題目</span>${seg('mode','題目',[['fast','完整題目'],['stem','只看題幹']],S.mode,'w')}</div>`}<div class="set"><span>題目字級</span>${seg('fs','題目字級',[[0,'小'],[1,'標準'],[2,'大'],[3,'特大']],S.fs,'w')}</div>
   <div class="set"><span>題目間距</span>${seg('dn','題目間距',[[0,'緊'],[1,'標準'],[2,'寬']],S.dn,'w')}</div>
   <p class="note">只影響這台裝置。</p>
   <div class="keys"><p><b>鍵盤</b></p><dl><dt><kbd>/</kbd></dt><dd>搜尋</dd><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>下一題、上一題</dd><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>作答目前這一題</dd><dt><kbd>V</kbd></dt><dd>顯示或隱藏全部答案</dd><dt><kbd>M</kbd></dt><dd>切換完整題目與只看題幹</dd><dt><kbd>S</kbd></dt><dd>收藏目前這一題</dd></dl></div>`;
@@ -449,7 +475,7 @@ function placePop(){
 }
 const popBody=h=>{const b=$('#pop .pbd');if(!b)return;const a=document.activeElement,k=b.contains(a)&&keyOf(a);b.innerHTML=h;if(k)$(k,b)?.focus({preventScroll:true});placePop()};
 function closePop(focus){const p=$('#pop');if(p.hidden)return;p.hidden=true;p.innerHTML='';$('#shade').hidden=true;popA?.setAttribute('aria-expanded','false');if(focus&&popA?.isConnected)popA.focus({preventScroll:true});popA=null;popK=''}
-let toT;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toT);toT=setTimeout(()=>{e.hidden=true},2200)}
+let toT;function toast(t,ms=2200){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toT);toT=setTimeout(()=>{e.hidden=true},ms)}
 const sheetBtn=(k,t,n)=>`<button class="cbtn${n?' on':''}" data-a="flt" data-v="${k}" aria-haspopup="dialog">${ic('adj')}<span>${t}</span>${n?`<b class="cnt">${n}</b>`:''}</button>`;
 
 /* ───────── 單元清單共用的列 ───────── */
@@ -481,7 +507,9 @@ const isNg=r=>!!r.ng;
 function stemHTML(r,q){const n=negAt(r,q.q);return(n?E(q.q.slice(0,n[0]))+'<em class="ng">'+E(q.q.slice(n[0],n[0]+n[1]))+'</em>'+E(q.q.slice(n[0]+n[1])):E(q.q)).replace(/^([^\n]*)\n([^\n]{2,8}：)$/,'$1$2')}
 const sg=i=>{const a=get('ans',i),m=get('mk',i);return(a?a.c+(a.t||'')+(a.m||''):'')+'|'+(m?.s?1:0)+(m?.t?1:0)+(get('ex',i)?1:0)};
 const LT={S:'次要',D:'鑑別',C:'病例背景',O:'只在選項',M:'舊標記'};
-const shown=i=>!!(pg.op[i]?.sa??(live[i]||ansOn()));
+/* 檢討已交卷的模考時，清單帶著那一場的資料（cur.o.mx，見 mxView）：選了什麼看那一場的，不看也不改 live、seen 與作答紀錄 */
+const mxIs=i=>!!cur.o.mx&&i in cur.o.mx.pk,lv0=i=>mxIs(i)?cur.o.mx.pk[i]:live[i];
+const shown=i=>!!(pg.op[i]?.sa??(mxIs(i)?ansOn():live[i]||ansOn()));
 const SEENT='已看答案，不計分';
 const hasKx=r=>!!r.kv&&r.kv!=='n';   // 有沒有教材解析：看題目資料有沒有查證狀態，不寫死科目
 const ansBtn=(a,on,x='')=>`<button class="kxqa" data-a="${a}"${x} aria-pressed="${!!on}">${on?'隱藏答案':'顯示答案'}</button>`;
@@ -489,22 +517,25 @@ const ansBtn=(a,on,x='')=>`<button class="kxqa" data-a="${a}"${x} aria-pressed="
 const kbBtn=on=>`<button class="kxqa kbb" data-a="kb" aria-expanded="${!!on}">解析${ic('down','dn')}</button>`;
 /* 選項下方：看過答案的提示與重作排在同一列，下面接熟悉度或答錯的摘要。沒有東西要顯示時是空的，不佔高度 */
 function footHTML(r){
-  const i=r.i,on=shown(i),pk1=seen[i]&&!(on&&ansOn()),re=live[i]||pk1;   // 整份顯示答案時，不在每一題都加提示與重作
-  const a=(seen[i]&&re?`<span class="qsn">${SEENT}</span>`:'')+(re?'<button class="lk" data-a="redo">重作</button>':'')+(on&&live[i]?'<button class="lk" data-a="pan" data-v="tg">考點與分類</button>'+(sample||get('ex',i)?'<button class="lk" data-a="pan" data-v="ex">Claude 解析</button>':''):'');
-  return`<div class="qz">${a?`<p class="qa">${a}</p>`:''}${on&&live[i]&&!seen[i]?rateRow(i,get('ans',i))+wrongBox(r):''}</div>`;
+  const i=r.i,on=shown(i),mx=mxIs(i),lv=lv0(i),sn=!mx&&seen[i],pk1=sn&&!(on&&ansOn()),re=!mx&&(live[i]||pk1),la=get('ans',i);   // 整份顯示答案時，不在每一題都加提示與重作
+  const a=(sn&&re?`<span class="qsn">${SEENT}</span>`:'')+(re?'<button class="lk" data-a="redo">重作</button>':'')+(on&&(lv||mx)?'<button class="lk" data-a="pan" data-v="tg">考點與分類</button>'+(sample||get('ex',i)?'<button class="lk" data-a="pan" data-v="ex">Claude 解析</button>':''):'');
+  return`<div class="qz">${a?`<p class="qa">${a}</p>`:''}${on&&lv&&!sn?(!mx||la?.t===cur.o.mx.te?rateRow(i,la):'')+wrongBox(r):''}</div>`;
 }
 // 同一個考點在目前年度範圍內的題數，包含這一題；和點下去打開的清單是同一份（RK），依題號去重
 const simN=r=>new Set((RK[r.k]||[]).map(y=>y.i)).size;
+// 作答紀錄的 x 是模考留下的說明（見 mxLearn）
+const XN={u:'答對，但標了不確定',e:'延長作答才答對',c:'限時內答對，延長後改錯',f:'限時內答錯，延長後改對'};
+const lastT=a=>(a.k?'上次答對':'上次答錯')+(a.x?`（模考：${XN[a.x]}）`:'');
 function card(r,k){
   const i=r.i,q=TXT[i];if(!q)return'';
-  const pk=live[i],on=shown(i),m=get('mk',i),x=get('ex',i),last=get('ans',i),o=pg.op[i]||{},c=cur.o,pv=prevs(q),here=c.fam?lvOf(r,c.fam):'',sn=!c.inl&&c.sim!==r.k?simN(r):0;
+  const pk=lv0(i),mx=mxIs(i),on=shown(i),m=get('mk',i),x=get('ex',i),last=get('ans',i),o=pg.op[i]||{},c=cur.o,pv=prevs(q),here=c.fam?lvOf(r,c.fam):'',sn=!c.inl&&c.sim!==r.k?simN(r):0;
   const qc=(sn>1?`<button class="rp" data-a="sim" data-v="${r.k}" title="看同考點的全部題目" aria-label="同考點共 ${sn} 題，看全部">同考點共 ${sn} 題</button>`:'')+(m?.t?ib('pan','note','看筆記','note',` aria-expanded="${!!o.note}"`):'')+(x?ib('pan','bulb','看 Claude 解析','ex',` aria-expanded="${!!o.ex}"`):'');
   const w=q.oi?99:Math.max(...q.o.map(emW)),before=k>0&&cur.L[k-1]?.i===q.p;
   const os=q.o.map((t,j)=>{const L=LET[j],good=isOk(q,L)&&(q.a!=='*'||pk===L),bad=pk===L&&!good,g=q.oi?.[j];return`${g?'<div class="oi">':''}<button class="o${good?' ok':''}${bad?' no':''}${pk===L?' me':''}" data-a="pick" data-v="${L}"><b>${L}</b><span>${E(t)}${g?oim(g,L):''}</span>${good?`<em class="tk">${ic('check')}<span class="vh">${pk===L?'答對':'正確答案'}</span></em>`:bad?`<em class="tk">${ic('x')}<span class="vh">你選的，答錯</span></em>`:''}</button>${g?`<button class="ib zi" data-a="zoom" aria-label="放大選項 ${L} 附圖" title="放大">${ic('zin')}</button></div>`:''}`}).join('');
-  return`<article class="q${o.x?' x':''}${on?' dn':''}${pk&&!on?' hd':''}" id="q-${i}" data-i="${i}" data-g="${sg(i)}"><div class="qh"><div class="qhl"><span class="qm">${E(exName(r.e))}<b>${SN[r.s][1]}</b>第 ${r.n} 題</span>${isNg(r)?'<span class="nt">反向<i>題</i></span>':''}${c.hit?`<span class="lt${here==='P'?' kxhp':''}">${HIT[hitOf(here)]}</span>`:here&&here!=='P'?`<span class="lt" title="${LW[here]}">${LT[here]}</span>`:''}${last&&!o.re?`<span class="la ${last.k?'k':'w'}" title="${last.k?'上次答對':'上次答錯'}">${ic(last.k?'check':'x')}<span class="vh">${last.k?'上次答對':'上次答錯'}</span></span>`:''}${qc?`<span class="qc">${qc}</span>`:''}</div><span class="qb">${ansBtn('ans1',on)}${hasKx(r)?kbBtn(o.kb):''}<button class="ib star" data-a="star" aria-pressed="${!!m?.s}" aria-label="${m?.s?'取消收藏這一題':'收藏這一題'}" title="${m?.s?'取消收藏':'收藏'}">${ic('mark')}</button>${ib('qmenu','more','更多操作','',' aria-haspopup="dialog"')}</span><button class="xp" data-a="xq" aria-expanded="${!!o.x}" aria-label="展開或收合選項">${ic('down')}</button></div>
+  return`<article class="q${o.x?' x':''}${on?' dn':''}${pk&&!on?' hd':''}" id="q-${i}" data-i="${i}" data-g="${sg(i)}"><div class="qh"><div class="qhl"><span class="qm">${E(exName(r.e))}<b>${SN[r.s][1]}</b>第 ${r.n} 題</span>${isNg(r)?'<span class="nt">反向<i>題</i></span>':''}${c.hit?`<span class="lt${here==='P'?' kxhp':''}">${HIT[hitOf(here)]}</span>`:here&&here!=='P'?`<span class="lt" title="${LW[here]}">${LT[here]}</span>`:''}${mx?c.mx.tag(i):last&&!o.re?`<span class="la ${last.k?'k':'w'}" title="${lastT(last)}">${ic(last.k?'check':'x')}<span class="vh">${lastT(last)}</span></span>`:''}${qc?`<span class="qc">${qc}</span>`:''}</div><span class="qb">${ansBtn('ans1',on)}${hasKx(r)?kbBtn(o.kb):''}<button class="ib star" data-a="star" aria-pressed="${!!m?.s}" aria-label="${m?.s?'取消收藏這一題':'收藏這一題'}" title="${m?.s?'取消收藏':'收藏'}">${ic('mark')}</button>${ib('qmenu','more','更多操作','',' aria-haspopup="dialog"')}</span><button class="xp" data-a="xq" aria-expanded="${!!o.x}" aria-label="展開或收合選項">${ic('down')}</button></div>
   ${pv.length?`<details class="pv"${before?'':' open'}><summary>前題（第 ${pv.map(y=>num(y.i)).join('、')} 題）</summary>${pv.map(y=>`<p>${E(y.q)}<span class="rv">　答案：${E(ansText(y))}</span></p>${pics(y.g)}`).join('')}</details>`:''}
   <div class="qs">${stemHTML(r,q)}</div>${pics(q.g)}
-  <div class="qx"><div class="qo${q.oi?' pic':w>13?' one':''}"${q.oi||w>13?'':` style="--w:${(w+3).toFixed(1)}em"`}>${os}</div>${q.x||q.a==='*'?`<p class="qn rv">${E(q.x||'官方公告一律給分。')}</p>`:''}${footHTML(r)}</div>
+  <div class="qx"><div class="qo${q.oi?' pic':w>13?' one':''}"${q.oi||w>13?'':` style="--w:${(w+3).toFixed(1)}em"`}>${os}</div>${q.x||q.a==='*'?`<p class="qn rv">${E(q.x||'官方公告一律給分。')}</p>`:''}${mx?c.mx.line(i):''}${footHTML(r)}</div>
   ${panels(r,q,o,m,x)}</article>`;
 }
 /* 題目下方的面板，要用到才出現 */
@@ -529,7 +560,7 @@ function panels(r,q,o,m,x){
 }
 function qMenu(i){
   const r=BY[i],m=get('mk',i),x=get('ex',i),n=mates(r).length,it=(a,v,c,t,s='')=>`<button class="mi" data-a="${a}" data-v="${v}" data-i="${i}">${ic(c)}<span>${t}${s?`<small>${s}</small>`:''}</span></button>`;
-  return it('pan','note','pen',m?.t?'看筆記':'寫筆記')+it('pan','tg','tag','考點與分類')+(n?it('same','','rep','同考點練習',`另有 ${n} 題`):'')+(sample||x?it('pan','ex','bulb',x?'看 Claude 解析':'請 Claude 解析',x?'':'會用到你的 Claude 用量'):'')+(live[i]||seen[i]?it('redo','','redo','重作這一題'):'');
+  return it('pan','note','pen',m?.t?'看筆記':'寫筆記')+it('pan','tg','tag','考點與分類')+(n?it('same','','rep','同考點練習',`另有 ${n} 題`):'')+(sample||x?it('pan','ex','bulb',x?'看 Claude 解析':'請 Claude 解析',x?'':'會用到你的 Claude 用量'):'')+(!mxIs(i)&&(live[i]||seen[i])?it('redo','','redo','重作這一題'):'');
 }
 
 /* ───────── 教材查證 ─────────
@@ -590,12 +621,13 @@ const stRow=c=>Object.entries(KST).filter(([k])=>c[k]).map(([k,v])=>`<span class
    作答紀錄的 m 是答對後自己標的：1 真的懂、2 記得答案但不理解、3 猜對的。答錯一律算不熟。
    知識點的掌握度由同一個知識點的各題一起算，答對一次不算掌握：
    0 還沒做過；1 不熟（有題目上次答錯）；2 還不穩（答對但標了記得答案或猜對，或還沒有標過真的懂，或只答對一次）；
-   3 掌握（沒有答錯，至少答對兩次，而且標過真的懂）。 */
+   3 掌握（沒有答錯，至少答對兩次，而且標過真的懂）。
+   模考答對但標了不確定、延長才答對、延長後改錯的（a.x），還沒自己標過真的懂之前都算還不穩。 */
 const RATE=[[1,'真的懂','真正理解，換個問法也答得出來'],[2,'記得答案','記得答案但不理解'],[3,'猜對的','猜測答對']];
 const MLV=[['z','還沒做過'],['b','不熟'],['m','還不穩'],['k','掌握']];
 function kpLevel(qs){
   let n=0,ok=0,sure=0,bad=0,soft=0,tries=0;
-  for(const i of qs){const a=get('ans',i);if(!a)continue;n++;tries+=a.n||1;if(!a.k)bad++;else{ok++;if(a.m===1)sure++;else if(a.m===2||a.m===3)soft++}}
+  for(const i of qs){const a=get('ans',i);if(!a)continue;n++;tries+=a.n||1;if(!a.k)bad++;else{ok++;if(a.m===1)sure++;else if(a.m===2||a.m===3||a.x)soft++}}
   return{n,ok,bad,lv:!n?0:bad?1:soft||!sure||(ok<2&&tries<2)?2:3};
 }
 const dot=lv=>`<i class="kxml kxm-${MLV[lv][0]}" title="${MLV[lv][1]}"></i>`;
@@ -606,14 +638,14 @@ const mates=r=>(RK[r.k]||[]).filter(y=>y.i!==r.i);
 /* 答錯，或答對但標了不穩時的摘要：選了什麼、正確答案、一條核心知識、主要頁碼、同考點的其他題。
    解析打開後核心知識與頁碼都在解析裡，這裡只留第一行與同考點練習。沒有教材解析的科目寫考點名稱，不代寫知識 */
 function wrongBox(r){
-  const i=r.i,a=get('ans',i),q=TXT[i],ok=isOk(q,live[i]);if(ok&&!(r.kv&&a?.m>=2))return'';
+  const i=r.i,la=get('ans',i),a=mxIs(i)&&la?.t!==cur.o.mx.te?null:la,q=TXT[i],lv=lv0(i),ok=isOk(q,lv);if(ok&&!(r.kv&&a?.m>=2))return'';
   const n=mates(r).length,kb=KB[r.s],x=KX[i],open=pg.op[i]?.kb;let h='';
   if(!hasKx(r))h=r.p?`<p class="kxh2"><small>考點</small>${E(r.p)}</p>`:'';
   else if(!open){
-    if(!kb||!x)Promise.all([loadKB(r.s),loadKX(i)]).then(()=>{if(live[i])footUp(i)},()=>toast('教材資料載入失敗，請檢查網路後再試'));
+    if(!kb||!x)Promise.all([loadKB(r.s),loadKX(i)]).then(()=>{if(lv0(i))footUp(i)},()=>toast('教材資料載入失敗，請檢查網路後再試'));
     const kp=kb?.kp[kb.q[i]?.[1][0]],t=kp?.[0]||x?.t;h=`<p class="kxh1">這題要記住</p>${t?`<p class="kxh2">${E(t)}</p>`:'<p class="kxh2 mute">載入中</p>'}${kb&&x?mainPg(r,x,kb):''}`;
   }
-  return`<aside class="kxh${open?' op':''}">${ok?'<p class="kxh0">這個知識點還不穩</p>':`<p class="kxh0"><span>你選 <b class="w">${live[i]}</b></span><span>正確答案 <b>${ansL(q)}</b></span></p>`}${h}${n?`<p class="kxh4"><button class="kxqa" data-a="same">同考點練習（另有 ${n} 題）</button></p>`:''}</aside>`;
+  return`<aside class="kxh${open?' op':''}">${ok?'<p class="kxh0">這個知識點還不穩</p>':`<p class="kxh0"><span>你選 <b class="w">${lv}</b></span><span>正確答案 <b>${ansL(q)}</b></span></p>`}${h}${n?`<p class="kxh4"><button class="kxqa" data-a="same">同考點練習（另有 ${n} 題）</button></p>`:''}</aside>`;
 }
 const ansL=q=>q.a==='*'?'一律給分':[...q.a].join('、')+(q.a.length>1?'（任一個都給分）':'');
 /* 主要教材頁碼：每本書只列最直接支持官方答案的那一筆，按了展開詳細教材依據並捲到那一筆（data-r 是引用的順序）。
@@ -687,7 +719,7 @@ function relLinks(r,dr){
 function kbPanel(r,q,o){
   const i=r.i,x=KX[i],kb=KB[r.s],pn=h=>`<section class="pn kxpn" data-k="kb" aria-label="解析">${h}</section>`;
   if(!x||!kb){Promise.all([loadKX(i),loadKB(r.s)]).then(()=>{if(pg.op[i]?.kb&&!document.querySelector(`#q-${CSS.escape(i)} textarea:focus`))redraw(i)},()=>{const e=document.getElementById('kx-'+i);if(e)e.textContent='解析載入失敗，請檢查網路後再開一次。'});return pn(`<p class="loading" id="kx-${i}">解析載入中</p>`)}
-  const ans=q.a==='*'?'':q.a,me=live[i],R=x.r||[],X=x.x||[];
+  const ans=q.a==='*'?'':q.a,me=lv0(i),R=x.r||[],X=x.x||[];
   // 每個選項：先標這句敘述本身成不成立，再說明；沒有出處或不確定的判斷才加註
   const os=x.o.map(([v,s,w],j)=>{const L=LET[j],an=ans.includes(L);return`<li class="kxv-${VT[v][1]}${an?' an':''}"><b>${L}${an?'<span class="vh">（官方答案）</span>':''}</b><p><i>${VT[v][0]}</i>${me===L?`<u class="${isOk(q,me)?'':'w'}">你選的</u>`:''}${E(w)}${VS[s]?`<small>${VS[s]}</small>`:''}</p></li>`}).join('');
   const SG=kbSame(r,kb),ns=SG.reduce((n,g)=>n+g[1].length,0);
@@ -1041,7 +1073,7 @@ const kpOf=k=>{for(const s of KBS){const x=KB[s]?.kp[k];if(x)return x}};   // �
    o.inl 知識內文裡原地展開的清單：固定列完整題目、答案用自己的開關（pg.st.ia）、不自動往下載；o.hd 第幾題前面要放小標
    整份清單的答案開關記在這一頁（pg.st.sa；內文裡的清單是 pg.st.ia），不帶到別的清單；校正清單預設顯示，練習沒有這個開關 */
 const PER=20;let cur={L:[],n:0,o:{}},io=null;
-const per=()=>cur.o.inl?8:PER,ansOn=()=>!pg.run&&!!(cur.o.inl?pg.st.ia:pg.st.sa??cur.o.set);   // 這份清單目前顯示全部答案
+const per=()=>cur.o.inl?8:PER,ansOn=()=>!pg.run&&!!(cur.o.inl?pg.st.ia:pg.st.sa??(cur.o.set||!!cur.o.mx));   // 這份清單目前顯示全部答案
 const qcls=()=>`ql m-${pg.run?'prac':cur.o.inl?'fast':S.mode}`;
 function qlist(L,o={}){
   cur={L,o,n:0};cur.n=Math.min(L.length,Math.max(per(),pg.n||0));
@@ -1063,11 +1095,11 @@ function watch(){gaze();io?.disconnect();const e=$('#qend');if(!e||cur.o.inl||!(
 const qEl=i=>document.getElementById('q-'+i);
 const redraw=i=>{const e=qEl(i);if(!e||!BY[i])return;const pv=e.querySelector('.pv')?.open,kb=e.classList.contains('kb'),a=document.activeElement,f=e.contains(a)&&keyOf(a);e.outerHTML=card(BY[i],cur.L.indexOf(BY[i]));const n=qEl(i);if(pv!=null&&n?.querySelector('.pv'))n.querySelector('.pv').open=pv;if(kb)n?.classList.add('kb');if(f)n?.querySelector(f)?.focus({preventScroll:true})};   // 重畫後焦點留在同一顆按鈕
 // 只換答案的顯示狀態：沒有作答也沒有開著面板時不必重畫整張題卡，圖片不會閃
-function syncQ(i){const e=qEl(i);if(!e)return;if(live[i]||e.querySelector('.pn'))return redraw(i);e.classList.toggle('dn',shown(i));e.classList.remove('hd');footUp(i)}
+function syncQ(i){const e=qEl(i);if(!e)return;if(lv0(i)||e.querySelector('.pn'))return redraw(i);e.classList.toggle('dn',shown(i));e.classList.remove('hd');footUp(i)}
 /* 作答之前看過答案：單題按了顯示答案、解析或 Claude 解析，或整份顯示答案時選項真的出現在畫面上。
    整份顯示時只算看得到的題目，還沒捲到的不算，別的清單也不受影響 */
 function peek(i){
-  if(live[i]||seen[i]||!BY[i])return;seen[i]=Date.now();keepAtt();
+  if(live[i]||seen[i]||mxIs(i)||!BY[i])return;seen[i]=Date.now();keepAtt();
   if(pg.run){markRun(i,'v','v');runUI()}if(!ansOn())footUp(i);
 }
 // 前題的答案寫在這一題上方，這一題一顯示答案，前題也算看過
@@ -1080,7 +1112,7 @@ function footUp(i){
   const f=z.contains(document.activeElement)?document.activeElement.dataset:null;z.outerHTML=h;if(f?.a)e.querySelector(`.qz [data-a="${f.a}"]${f.v!=null?`[data-v="${f.v}"]`:''}`)?.focus({preventScroll:true})
 }
 const eye='IntersectionObserver'in window?new IntersectionObserver(L=>{for(const x of L){const i=x.isIntersecting&&x.target.closest('.q')?.dataset.i;if(i&&shown(i)){peek(i);spoil(i);eye.unobserve(x.target)}}}):null;
-function gaze(){eye?.disconnect();if(ansOn())for(const q of $$('#ql .q.dn')){const i=q.dataset.i;if(live[i]||seen[i])continue;if(eye)eye.observe(q.querySelector('.qo'));else peek(i)}}
+function gaze(){eye?.disconnect();if(ansOn())for(const q of $$('#ql .q.dn')){const i=q.dataset.i;if(live[i]||seen[i]||mxIs(i))continue;if(eye)eye.observe(q.querySelector('.qo'));else peek(i)}}
 // 收合會透露答案的面板；筆記留著
 const shut=o=>{o.kb=o.ex=o.tg=0;o.ka={}};
 // 操作題卡裡的東西時，按鈕（s）留在畫面上原來的高度，焦點也留著
@@ -1201,7 +1233,7 @@ function runSum(L,r){
 }
 
 /* ───────── 主要功能：側邊欄、底部導覽共用；其他頁面收在次要導覽 ───────── */
-const NAV=[['learn','科目學習','toc','科目'],['disease','知識庫','book','知識庫'],['bank','歷屆題庫','paper','題庫'],['review','我的複習','note','複習']];
+const NAV=[['learn','科目學習','toc','科目'],['disease','知識庫','book','知識庫'],['bank','題庫練習','paper','題庫'],['mock','正式模考','watch','模考'],['review','我的複習','note','複習']];
 const seekHTML=()=>`<a class="seek" href="#search">${ic('search')}<span>搜尋疾病、藥物、病原、觀念或考題</span><kbd>/</kbd></a>`;
 /* ───────── 首頁：繼續上次 → 今日建議 → 六科 → 待複習 ─────────
    一個畫面只有一個實心按鈕：有紀錄時是「繼續」，沒有紀錄時是今日建議的「閱讀」。 */
@@ -1223,7 +1255,7 @@ const contA=(x,c,t)=>`<a class="${c}" href="#${x.h}" data-c="1">${t}</a>`;
 const unitH=h=>h?.startsWith('disease-')?h.slice(8):h?.startsWith('ch-')?twins().T2U[h.slice(3)]||'':'';
 function home(){
   const L=lastL(),x=L[0],rec=suggest(unitH(x?.h)),A=recs('ans',()=>1),bad=A.filter(y=>!y[1].k).length,td=todoN(A);
-  return`<div class="in home"><h1 class="vh">獸醫國考考點庫</h1>${seekHTML()}
+  return`<div class="in home"><h1 class="vh">獸醫國考考點庫</h1>${seekHTML()}${mxCont()}
   ${x?`<section class="hc"><h2>繼續上次學習</h2><div class="hc1"><div class="tx"><p class="hw1">${cmpTx(x.w)}</p><p class="hn">${contA(x,'',cmpTx(x.t))}</p><p class="mute">${lastD(x)}・${ago(x.at)}</p></div>${contA(x,'btn key',x.h==='practice'?'繼續練習':'繼續')}</div>
   ${L.length>1?det('hist','其他最近閱讀',`<ul class="ix">${L.slice(1,6).map(y=>`<li><a href="#${y.h}" data-c="1"><span class="tx"><b>${cmpTx(y.t)}</b><small>${cmpTx(y.w)}</small></span><span class="ty">${ago(y.at)}</span></a></li>`).join('')}</ul><a class="lk mr" href="#review-recent">看完整紀錄</a>`):''}</section>`:''}
   ${rec?`<section class="rec" id="rec">${recHTML(rec,!x)}</section>`:''}
@@ -1571,7 +1603,7 @@ function rxOther(d){
   return`<p>另有 ${L.length} 題只是文字提到 ${E(uname(d.id))}（${SUB.filter(s=>c[s[0]]).map(s=>`${s[1]} ${c[s[0]]}`).join('、')}），不計入核心題。<button class="lk" data-a="idl" data-v="${L.map(r=>r.i).join(' ')}" data-t="僅文字提及 ${E(uname(d.id))}">看這 ${L.length} 題</button></p>`;
 }
 
-/* ───────── 歷屆題庫 ─────────
+/* ───────── 題庫練習 ─────────
    常用的篩選直接放在畫面上；少用的收在「進階篩選」，套用後以標籤列出，可以逐一移除 */
 const ADV=['rep','ng','fc','an','og','img'];
 const OPT=k=>({st:[['','全部作答狀態'],['todo','還沒作答'],['wrong','上次答錯'],['star','已收藏'],['note','有筆記']],rep:[['','全部'],['1','只看反覆出題']],ng:[['','全部'],['1','只看反向題'],['0','不看反向題']],fc:[['','全部'],...Object.entries(FN)],an:[['','全部'],...Object.entries(AN)],og:[['','全部'],...Object.entries(M.organs)],img:[['','全部'],['1','只看有圖片的題目']]}[k]);
@@ -1614,7 +1646,7 @@ const bankV=k=>{const f=S.bank;return k==='ey'?eyV(f):k==='ch'?chOf(f.topic):f[k
 const bankSel=(k,l,o)=>`<label class="fs${bankOn(k)?' on':''}"><span class="vh">${l}</span>${sel(`data-f="${k}"`,o)}</label>`,subSel=f=>f.topic?bankSel('topic','子單元',topicOpts(f)):'';
 function bank(){
   const f=S.bank;
-  return`<div class="in bkp"><header class="ph"><h1>歷屆題庫</h1></header>
+  return`<div class="in bkp"><header class="ph"><h1>題庫練習</h1></header>
   <div class="sbar"><label class="sbox">${ic('search')}<input type="search" id="kw" value="${E(f.kw)}" placeholder="題幹或選項裡的字" aria-label="搜尋題目文字，可用空白分隔多個詞" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label></div>
   <div class="fr bfr">${bankSel('sub','科目',opt('','全部科目',f.sub)+SUB.map(x=>opt(x[0],x[2],f.sub)).join(''))}${bankSel('ey','年度與梯次',exOpts(f))}${bankSel('ch','章節',chapOpts(f))}<span class="fst" data-c="${chOf(f.topic)}">${subSel(f)}</span>${bankSel('st','作答狀態',OPT('st').map(x=>opt(x[0],x[1],f.st)).join(''))}<span class="fbt">${sheetBtn('bank','進階篩選',advN(f))}</span></div>
   <div id="res">${bankRes(f)}</div></div>`;
@@ -1887,16 +1919,283 @@ function sourcePage(){
   <section><h2>版本</h2><p>分類資料 ${E(v.replace('-','（')+(v.includes('-')?'）':''))}，${E(M.date||'')}。歷次修改列在<a href="#change">校正對照</a>。</p></section>`)}</article></div>`;
 }
 
+/* ───────── 正式模考 ─────────
+   照原卷完整作答、限時、交卷後才看得到答案。和題庫練習分開：作答中用自己的題目畫面（mxQ），不碰 live、seen、pg.run。
+   考卷代碼 p 是「考次-科目」（例 114-path），題目就是這一卷的題號 1 到 n，照原卷順序，所以紀錄裡的字串第 k 個字就是第 k+1 題。
+   進行中（P.mr[p][場次]，交卷後改成 null）：st 階段（r 正式作答、w 時間到等待選擇、x 延長作答）；t0 開始、dl 截止；i 目前第幾題；
+     a 答案（一題一個字，沒作答是 -）；u 不確定（u 或 -）；x 排除的選項（每題一個 32 進位的字，第 1 位是 A）；
+     f、fu 截止當下的答案與不確定，只在時間到時寫一次，之後不再改；ec 延長要不要計分（1 計分、2 不計分）；tx 延長開始；rv 改過幾次。
+   已交卷（P.mx[p][場次]）：te 交卷；k 交卷當時的官方答案（逗號分隔）；s [正式成績, 完整成績]；其餘同上。寫入後不再改，題庫日後更正答案也不重算。
+   時間一律用截止時間和現在比，不靠計時器遞減；每次改答案前都先核對有沒有到期。 */
+const MXX={};   // 官方題數、時間或滿分和一般不同的考卷：{'考次-科目':{n,min,full}}。目前收錄的 156 份都是 80 題
+const mxSpec=p=>({n:80,min:60,full:100,...MXX[p]});
+const mxEx=p=>p.slice(0,p.lastIndexOf('-')),mxSub=p=>p.slice(p.lastIndexOf('-')+1);
+const mxNm=p=>`${exName(mxEx(p))} ${SN[mxSub(p)][2]}`,mxNs=p=>`${EXI[mxEx(p)].short} ${SN[mxSub(p)][1]}`;
+let MXQ=null;const mxL=p=>{if(!MXQ){MXQ={};for(const r of IDX)(MXQ[r.e+'-'+r.s]??=[]).push(r);for(const k in MXQ)MXQ[k].sort((a,b)=>a.n-b.n)}return MXQ[p]||[]};
+// 網址帶的參數：k 哪一種頁面、p 考卷、id 場次
+function mxArg(){const m=/^(run|h|r)-(.+?)(?:~(\w+))?$/.exec(pg.b==='mock'?pg.a:'');return m&&EXI[mxEx(m[2])]&&SN[mxSub(m[2])]?{k:m[1],p:m[2],id:m[3]||''}:null}
+const mxRun=p=>Object.entries(P.mr[p]||{}).filter(([id,s])=>s&&!P.mx[p]?.[id]).map(x=>x[1]).sort((a,b)=>b.t0-a.t0)[0]||null;   // 進行中的那一場
+const mxDone=p=>Object.entries(P.mx[p]||{}).filter(x=>x[1]?.te).map(([id,v])=>({...v,id,p})).sort((a,b)=>a.te-b.te||(a.id<b.id?-1:1));   // 已交卷的，照交卷時間
+const mxIn=()=>{const a=M&&mxArg();return a?.k==='run'&&mxRun(a.p)?a.p:''};   // 正在作答畫面時是考卷代碼
+const mxSt=s=>s.st==='r'&&Date.now()>=s.dl?'w':s.st;
+/* 首次、最近、最高：最高看正式成績，同分取最近一次。正式與完整成績一定來自同一場 */
+const mxSel=(p,md)=>{const D=mxDone(p);return md==='f'?D[0]:md==='h'?D.reduce((m,v)=>!m||v.s[0]>=m.s[0]?v:m,null):D.at(-1)};
+const mxPt=x=>x==null?'—':x.toFixed(2);
+const mmss=ms=>{const s=Math.max(0,Math.floor(ms/1000));return s>=36000?`${Math.floor(s/3600)} 小時 ${Math.floor(s%3600/60)} 分`:`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
+const mxLeftT=s=>mmss(Math.ceil((s.dl-Date.now())/1000)*1000);
+const mxT1=v=>Math.min(v.te,v.dl)-v.t0,mxT2=v=>v.ec?v.te-v.tx:0;   // 正式作答時間、延長時間
+const mxDay=t=>{const d=new Date(t),n=new Date;return(d.getFullYear()===n.getFullYear()?'':d.getFullYear()+'/')+(d.getMonth()+1)+'/'+d.getDate()};
+const mxCnt=(a,c)=>[...a].filter(x=>x===c).length;
+const mxNum=(a,u)=>{const no=mxCnt(a,'-');return`${keepw(`已作答 <b>${a.length-no}</b> 題`)}｜${keepw(`未作答 <b>${no}</b> 題`)}｜${keepw(`不確定 <b>${mxCnt(u,'u')}</b> 題`)}`};
+const mxAt=(s,k,c)=>s.slice(0,k)+c+s.slice(k+1);
+
+/* 開始前檢查：題數、題號連續、重複、題幹、選項與官方答案。題目文字還沒載入時只檢查題號。回傳問題清單，有問題就不能開始 */
+function mxBad(p){
+  const L=mxL(p),n=mxSpec(p).n,N=L.map(r=>r.n),o=[],li=a=>a.length>8?a.slice(0,8).join('、')+' 等 '+a.length:a.join('、'),add=(a,f)=>{if(a.length)o.push(f(li(a)))};
+  add([...Array(n)].map((_,k)=>k+1).filter(k=>!N.includes(k)),x=>`缺第 ${x} 題`);add([...new Set(N.filter((x,k)=>N.indexOf(x)!==k))],x=>`第 ${x} 題重複`);add(N.filter(k=>!(k>=1&&k<=n)),x=>`多出第 ${x} 題`);
+  if(textDone[mxSub(p)]){
+    const T=L.map(r=>[r.n,TXT[r.i]]);add(T.filter(([,q])=>!q?.q?.trim()||!(q.o?.length>1)||q.o.some((t,j)=>!t?.trim()&&!q.oi?.[j]&&!q.g?.length)).map(x=>x[0]),x=>`第 ${x} 題的題目或選項不完整`);
+    add(T.filter(([,q])=>q&&!(q.a==='*'||/^[A-E]+$/.test(q.a||'')&&[...q.a].every(c=>LET.indexOf(c)<q.o.length))).map(x=>x[0]),x=>`第 ${x} 題沒有可用的官方答案`);
+  }
+  return o;
+}
+// 必要的試題與附圖都載好才能開始。圖片留在記憶體，考試中斷線也看得到
+const mxP={},mxImg=[];
+const mxPrep=p=>mxP[p]??=loadText(mxSub(p)).then(()=>Promise.all([...new Set(mxL(p).flatMap(r=>{const q=TXT[r.i]||{};return[...q.g||[],...q.oi||[]].filter(Boolean)}))].map(src=>new Promise((ok,no)=>{const e=new Image;mxImg.push(e);e.onload=ok;e.onerror=()=>no(new Error(src));e.src=src})))).catch(e=>{delete mxP[p];throw e});
+
+/* 寫入進行中的那一場。o 是要換掉的欄位；now 表示階段有變，雲端也盡快送出 */
+let mxW=0;
+function mxSet(s,o,now){
+  const v={...(P.mr[s.p]?.[s.id]||s),...o};v.rv=(v.rv||0)+1;v.at=Date.now();
+  const ok=putB('mr',s.p,s.id,v,!now);if(!ok){mxW=1;say('這台裝置的儲存空間不足，剛才的作答可能沒有存到。請先不要關閉這個分頁。')}else if(mxW){mxW=0;say('')}
+  return P.mr[s.p][s.id];
+}
+// 核對截止時間：到期就把當下的答案存成正式答案，進入等待選擇。之後任何操作都不會改到 f、fu
+function mxDue(p){const s=mxRun(p);return s&&s.st==='r'&&Date.now()>=s.dl?mxSet(s,{st:'w',f:s.a,fu:s.u},1):s}
+
+/* ── 選年度與科目 ── */
+const mxCur=()=>EXI[S.mx.ex]?S.mx.ex:M.exams.at(-1).id;
+// 還沒交卷的模考，網站首頁和模考首頁共用。ex 這個考次已經列在下面的表格裡，不重複
+const mxCont=ex=>Object.keys(P.mr).filter(p=>EXI[mxEx(p)]&&SN[mxSub(p)]&&mxEx(p)!==ex&&mxRun(p)).map(p=>[p,mxRun(p)]).sort((a,b)=>b[1].t0-a[1].t0).map(([p,s])=>`<a class="contb" href="#mock-run-${p}">${ic('watch')}<span class="tx"><b>繼續模考：${cmpTx(mxNm(p))}</b><small>${mxStT(p,s)}</small></span>${ic('right')}</a>`).join('');
+function mxHome(){
+  const ex=mxCur(),o=[...M.exams].reverse().map(e=>opt(e.id,e.label,ex)).join('');
+  return`<div class="in mxhm"><header class="ph"><h1>正式模考</h1></header>
+  ${mxCont(ex)}
+  <div class="fr mxf"><label class="fs"><span class="vh">年度與梯次</span>${sel('data-s="mxex"',o)}</label>${seg('mxm','成績顯示方式',[['f','首次成績'],['l','最近成績'],['h','最高成績']],S.mx.md)}</div>
+  <div id="mxres">${mxRes(ex)}</div></div>`;
+}
+const mxStT=(p,s)=>({r:`正式作答中，剩餘 <span data-mxl="${p}">${mxLeftT(s)}</span>`,w:'考試時間已結束，等待你選擇',x:'延長作答中'})[mxSt(s)];
+function mxRes(ex){
+  const md=S.mx.md,R=SUB.map(x=>{const p=ex+'-'+x[0];return{p,s:x,v:mxSel(p,md),n:mxDone(p).length,r:mxRun(p),bad:mxBad(p)}}),A=R.filter(x=>x.v),n=A.length,av=k=>n?A.reduce((t,x)=>t+x.v.s[k],0)/n:null;
+  const pt=x=>x==null?'—':mxPt(x)+' 分',avg=n&&n<R.length?[`目前平均　正式 <b>${pt(av(0))}</b>`,`完整作答 <b>${pt(av(1))}</b>`]:[`正式平均 <b>${pt(av(0))}</b>`,`完整作答平均 <b>${pt(av(1))}</b>`];
+  return`<p class="mxav" role="status">${[...avg,`完成 <b>${n}/${R.length}</b> 科`].map(t=>keepw(t)).join('<i>｜</i>')}</p>
+  <table class="mxt" role="table"><thead role="rowgroup"><tr role="row">${['考試科目','正式','完整','次數','操作'].map(t=>`<th role="columnheader" scope="col">${t}</th>`).join('')}</tr></thead><tbody role="rowgroup">${R.map(({p,s,v,n,r,bad})=>{
+    const c=(k,t,b)=>`<td role="cell" class="${k}"><span class="mxl1" aria-hidden="true">${t}</span>${b}</td>`,b=(a,t,k='',x='')=>`<button class="btn sm${k}" data-a="${a}" data-v="${p}"${x}>${t}</button>`;
+    return`<tr role="row"><th role="rowheader" scope="row">${keepw(s[2])}${r?`<small>${mxStT(p,r)}</small>`:bad.length?`<small class="w">試卷資料不完整：${E(bad.join('；'))}</small>`:''}</th>${c('xa','正式',mxPt(v?.s[0]))}${c('xb','完整',mxPt(v?.s[1]))}${c('xc','次數',n?`<a href="#mock-h-${p}" aria-label="${s[2]}歷次紀錄，共 ${n} 次">${n} 次</a>`:'0 次')}
+    <td role="cell" class="xd">${r?`<a class="btn sm key" href="#mock-run-${p}">繼續模考</a>`:v?`<a class="btn sm" href="#mock-r-${p}~${v.id}">檢討</a>${b('mxs','重新模考',' mxre')}`:bad.length?'<span class="mute">暫停開放</span>':b('mxs','開始模考')}${n?ib('mxmn','more',`${s[2]}的更多操作`,p,' aria-haspopup="dialog"'):''}</td></tr>`}).join('')}</tbody></table>`;
+}
+
+/* ── 確認視窗：開始、交卷、離開 ── */
+function openDlg(k,html){
+  closePop();let d=$('#mxd');
+  if(!d){d=document.createElement('dialog');d.id='mxd';d.className='dlg';d.setAttribute('aria-labelledby','mxdt');d.addEventListener('click',e=>{if(e.target===d)d.close()});document.body.append(d)}
+  d.dataset.k=k;d.innerHTML=html;if(!d.open)d.showModal();d.querySelector('[autofocus]')?.focus();
+}
+const closeDlg=()=>{const d=$('#mxd');if(d?.open)d.close()};
+function mxStart(p,st=''){
+  const sp=mxSpec(p),bad=st==='ok'?mxBad(p):[],row=(a,b)=>`<div><dt>${a}</dt><dd>${b}</dd></div>`;
+  return`<h2 id="mxdt">${cmpTx(mxNm(p))}</h2><dl class="mxdl">${row('題數',mxL(p).length+' 題')}${row('考試時間',sp.min+' 分鐘')}${row('滿分',sp.full+' 分')}</dl>
+  ${bad.length?`<p class="w">這份試卷的資料不完整，不能當作正式模考：${E(bad.join('；'))}。</p>`:st==='err'?'<p class="w">試題或附圖沒有載入成功，計時還沒開始。請檢查網路後再試一次。</p>':'<ul class="dots"><li>交卷後才公布答案與解析。</li><li>時間結束後可以選擇延長作答，要不要計分由你決定。</li><li>開始後不能暫停，離開或關閉頁面，時間仍會繼續。</li></ul>'}
+  <div class="acts"><button class="btn" data-a="mxno">取消</button>${bad.length?'':st==='err'?`<button class="btn key" data-a="mxs" data-v="${p}">再試一次</button>`:`<button class="btn key" data-a="mxgo" data-v="${p}"${st==='ok'?' autofocus':' disabled'}>${st==='ok'?'開始模考':'試題準備中'}</button>`}</div>`;
+}
+// 離開作答畫面（按返回或其他連結）之後，說明計時還在走
+let mxBye=0;
+function mxLeft(p){
+  const s=p&&p!==mxIn()&&mxRun(p),bye=mxBye;mxBye=0;if(!s||bye)return;
+  openDlg('left',`<h2 id="mxdt">模考還沒交卷</h2><p>${mxByeT(s)}</p><div class="acts"><button class="btn" data-a="mxno">先離開</button><button class="btn key" data-a="mxbk" data-v="${p}">回到模考</button></div>`);
+}
+const mxByeT=s=>({r:`正式計時仍會繼續，剩餘 ${mxLeftT(s)}。`,w:'考試時間已結束，截止時的答案已經存好。',x:'延長作答的時間仍會繼續計算。'})[mxSt(s)]+'作答都已儲存，可以從「正式模考」回來繼續。';
+
+/* ── 作答畫面 ── */
+const mxWide=matchMedia('(min-width:1100px)'),mxCOn=()=>!!(pg.st.card??mxWide.matches);   // 答案卡：寬螢幕預設打開，其他寬度按了才滑出
+let mxRv=0,mxIx=-1;
+function mxExam(p){
+  const s=mxDue(p);
+  if(!s){const v=pg.st.sid&&P.mx[p]?.[pg.st.sid]?pg.st.sid:'';return`<div class="in narrow"><div class="empty"><p>${v?'這場模考已經交卷。':'這份試卷沒有進行中的模考。'}</p>${v?`<a class="btn key" href="#mock-r-${p}~${v}">看成績與檢討</a>`:''}<a class="btn" href="#mock">回到正式模考</a></div></div>`}
+  pg.st.sid=s.id;mxRv=s.rv;mxIx=s.i;
+  if(s.st==='w')return`${mxBar(s)}${mxWait(s)}`;
+  if(!textDone[mxSub(p)]){const k=pg.k;loadText(mxSub(p)).then(()=>{if(pg.k===k)render()},()=>{if(pg.k===k)$('#mxm').innerHTML=empty('試題載入失敗，計時仍在進行。請檢查網路。','<button class="btn" data-a="retry">再試一次</button>')});return`${mxBar(s)}<div class="mxg"><section class="mxm" id="mxm">${wait('試題載入中')}</section></div>`}
+  mxPrep(p).catch(()=>{});
+  return`${mxBar(s)}<div class="mxg${mxCOn()?' on':''}"><section class="mxm" id="mxm">${mxQ(s)}</section><div class="mxbk" data-a="mxc"></div><aside class="mxc" id="mxc" aria-label="答案卡">${mxCard(s)}</aside></div>`;
+}
+const mxTm=s=>s.st==='x'?'+'+mmss(Date.now()-s.tx):mxLeftT(s);
+const mxLv=s=>{const l=s.dl-Date.now();return s.st!=='r'?'':l<=3e5?' w5':l<=6e5?' w10':''};
+function mxBar(s){
+  const p=s.p,w=s.st==='w',x=s.st==='x';
+  return`<header class="mxbar"><button class="ib" data-a="mxout" aria-label="離開模考" title="離開模考">${ic('back')}</button><b class="mxt0"><span class="lg">${mxNm(p)}</span><span class="sm">${mxNs(p)}</span></b><span class="gap"></span>
+  <span class="mxtm${x?' x':mxLv(s)}" id="mxtm" role="timer" aria-label="${x?'延長作答時間':'剩餘時間'}">${x?'<small>延長作答中</small>':''}<b>${mxTm(s)}</b></span>${w?'':`<span class="mxct" id="mxct">${mxCt(s)}</span><button class="cbtn" data-a="mxc" aria-expanded="${mxCOn()}" aria-controls="mxc" aria-label="答案卡">${ic('grid')}<span class="lg">答案卡</span></button><button class="btn sm key" data-a="mxend">交卷</button>`}</header>`;
+}
+const mxCt=s=>{const n=s.n-mxCnt(s.a,'-');return`<span aria-hidden="true">${n}／${s.n}</span><span class="vh">已作答 ${n} 題，共 ${s.n} 題</span>`};
+/* 題目。只放原卷有的內容：題號、題幹、附圖、選項，承上題時附前題題幹。不可以加上考點、反向題標示、作答紀錄、筆記或任何會提示答案的東西 */
+const mxStem=q=>E(q.q).replace(/^([^\n]*)\n([^\n]{2,8}：)$/,'$1$2');
+function mxQ(s){
+  const L=mxL(s.p),k=Math.min(s.i,L.length-1),r=L[k],q=TXT[r.i],pv=prevs(q);
+  return`<div class="ql m-prac mxq"><div class="mxh"><h1>第 ${r.n} 題</h1><span class="gap"></span><button class="cbtn mxu" data-a="mxu" aria-pressed="${s.u[k]==='u'}">${ic('help')}<span>不確定</span></button>${ib('aa','aa','字級設定','',' aria-haspopup="dialog"')}</div>
+  ${pv.length?`<details class="pv" open><summary>前題（第 ${pv.map(y=>num(y.i)).join('、')} 題）</summary>${pv.map(y=>`<p>${mxStem(y)}</p>${pics(y.g)}`).join('')}</details>`:''}
+  <div class="qs">${mxStem(q)}</div>${pics(q.g)}${mxO(s)}
+  <nav class="mxv" aria-label="換題"><button class="btn" data-a="mxgt" data-v="${k-1}"${k?'':' disabled'}>${ic('back')}上一題</button><span>${r.n}／${s.n}</span><button class="btn" data-a="mxgt" data-v="${k+1}"${k<L.length-1?'':' disabled'}>下一題${ic('right')}</button></nav></div>`;
+}
+function mxO(s){
+  const k=s.i,q=TXT[mxL(s.p)[k].i],c=s.a[k],x=parseInt(s.x[k],32);
+  return`<div class="mxo" id="mxo"><div class="qo one" role="group" aria-label="選項">${q.o.map((t,j)=>{const N=LET[j],g=q.oi?.[j],me=c===N,out=x>>j&1;return`<div class="mxr${out?' out':''}"><button class="o" data-a="mxp" data-v="${N}" aria-pressed="${me}"><b>${N}</b><span>${E(t)}${g?oim(g,N):''}${out?'<span class="vh">（已排除）</span>':''}</span></button>${g?`<button class="ib" data-a="zoom" aria-label="放大選項 ${N} 附圖" title="放大">${ic('zin')}</button>`:''}<button class="ib mxs" data-a="mxe" data-v="${N}" aria-pressed="${!!out}" aria-label="${out?'取消排除':'排除'}選項 ${N}" title="${out?'取消排除':'排除這個選項'}"${me?' aria-disabled="true"':''}>${ic('strike')}</button></div>`}).join('')}</div>
+  <p class="mxa"><button class="lk" data-a="mxclr"${c==='-'?' hidden':''}>清除答案</button></p></div>`;
+}
+/* 答案卡。只表示作答狀態：已答寫出選的字母，不確定有問號，都不分對錯 */
+const MCF=[['','全部題目'],['n','只看未答'],['u','只看不確定']];
+function mxCard(s){
+  const f=pg.st.cf||'',L=mxL(s.p),no=mxCnt(s.a,'-'),us=mxCnt(s.u,'u'),cell=L.map((r,k)=>{const c=s.a[k],a=c!=='-',u=s.u[k]==='u';return f==='n'&&a||f==='u'&&!u?'':`<button class="mxk${a?' a':''}${u?' u':''}" data-a="mxgt" data-v="${k}" data-k="c"${k===s.i?' aria-current="true"':''} aria-label="第 ${r.n} 題，${a?'已答 '+c:'未答'}${u?'，不確定':''}">${r.n}<small>${a?c:''}</small></button>`}).join('');
+  return`<div class="mxch"><b>答案卡</b>${ib('mxc','x','收合答案卡')}</div><div class="mxcb">${seg('mxcf','顯示哪些題目',MCF,f,'w')}
+  <p class="mxlg"><span><i class="a"></i>已答 <b>${s.n-no}</b></span><span><i></i>未答 <b>${no}</b></span><span><i class="u"></i>不確定 <b>${us}</b></span><span><i class="c"></i>目前</span></p>
+  <div class="mxgd">${cell||`<p class="mute">沒有${f==='n'?'未答':'標記不確定'}的題目。</p>`}</div></div><button class="btn mxnn" data-a="mxnn"${no?'':' disabled'}>${no?'下一道未答題':'全部題目都已作答'}</button>`;
+}
+// 作答後只更新有變的部分；q：換了題目，整題重畫並回到題目開頭
+function mxUI(q){
+  const p=mxIn(),s=p&&mxRun(p),m=$('#mxm');if(!s||s.st==='w'||!m||!$('#mxo')){render();return}
+  const k=focusKey(),y=scrollY,b=$('.mxcb'),by=b?.scrollTop||0;q||=s.i!==mxIx;mxRv=s.rv;mxIx=s.i;
+  if(q)m.innerHTML=mxQ(s);else{$('#mxo').outerHTML=mxO(s);$('.mxu',m).setAttribute('aria-pressed',s.u[s.i]==='u')}
+  $('#mxct').innerHTML=mxCt(s);$('#mxc').innerHTML=mxCard(s);
+  const nb=$('.mxcb'),c=$('.mxk[aria-current]',nb);nb.scrollTop=by;if(q&&c){const r=c.getBoundingClientRect(),z=nb.getBoundingClientRect();if(z.height&&(r.top<z.top||r.bottom>z.bottom))nb.scrollTop+=r.top-z.top-z.height*.4}
+  refocus(k);rePop();lockDir();const to=q?0:y;if(scrollY!==to)scrollTo(0,to);
+}
+// 別的分頁或裝置更新了這一場：換成比較新的那一份
+function mxSync(){
+  if(pg.b!=='mock')return;const a=mxArg();
+  if(!a)render(true);else if(a.k==='run'){const s=mxRun(a.p);if(!s||s.rv!==mxRv||s.id!==pg.st.sid){if(!s||s.st==='w'||!$('#mxo')||$('.mxtm.x')&&s.st!=='x'||!$('.mxtm.x')&&s.st==='x'){closeDlg();render()}else mxUI()}}else if(a.k==='h')render(true);
+}
+// 所有作答操作都從這裡改：先核對截止時間，到期後不再接受。f 回傳要換掉的欄位，沒有要改就回傳空的
+function mxEdit(f,q){const s=mxDue(mxIn());if(!s)return render();if(s.st==='w'){mxTick();return}const o=f(s,s.i);if(!o)return;mxSet(s,o);mxUI(q)}
+const mxGo=k=>{const p=mxIn(),n=mxRun(p)?.n;if(k>=0&&k<n){if(!mxWide.matches&&pg.st.card){pg.st.card=0;mxCUp()}mxEdit(()=>({i:k}),1)}};
+const mxCUp=()=>{const on=mxCOn();$('.mxg')?.classList.toggle('on',on);$('.mxbar [data-a=mxc]')?.setAttribute('aria-expanded',on)};
+function mxKey(k,e){
+  const s=mxRun(mxIn());if(!s||s.st==='w'||!$('#mxo'))return;const d=/^Digit([1-5])$/.exec(e.code||'')?.[1],c=d?LET[d-1]:/^[a-e]$/.test(k)?k.toUpperCase():'',has=c&&$(`#mxo [data-a=mxp][data-v="${c}"]`);
+  if(has){e.preventDefault();act[e.shiftKey?'mxe':'mxp'](c)}
+  else if(k==='arrowright'||k==='arrowleft'){e.preventDefault();mxGo(s.i+(k==='arrowright'?1:-1))}
+  else if(k==='u')act.mxu();else if(k==='n')act.mxnn();else if(k==='g')act.mxc();else if(k==='0')act.mxclr();
+}
+const mxAa=()=>`<div class="set"><span>題目字級</span>${seg('fs','題目字級',[[0,'小'],[1,'標準'],[2,'大'],[3,'特大']],S.fs,'w')}</div><div class="keys"><p><b>鍵盤</b></p><dl><dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>選答案</dd><dt><kbd>Shift</kbd>＋<kbd>1</kbd>–<kbd>4</kbd></dt><dd>排除選項</dd><dt><kbd>0</kbd></dt><dd>清除答案</dd><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>上一題、下一題</dd><dt><kbd>U</kbd></dt><dd>標記不確定</dd><dt><kbd>N</kbd></dt><dd>下一道未答題</dd><dt><kbd>G</kbd></dt><dd>打開或收合答案卡</dd></dl></div>`;
+
+/* ── 時間結束：先選要不要繼續，再選計不計分。這段期間不放題目，也不算進延長時間 ── */
+function mxWait(s){
+  const n=mxNum(s.f,s.fu),t=pg.st;
+  return`<section class="mxw" role="alertdialog" aria-labelledby="mxwt" tabindex="-1"><h1 id="mxwt">考試時間已結束</h1><p class="mxwn">${n}</p>
+  ${t.ws?`<fieldset><legend>時間結束後作答的題目是否計分？</legend>${[[1,'計分','同時保留正式成績與完整作答成績。'],[2,'不計分','只計算正式時間內的成績，延長期間當作額外練習。']].map(([v,a,b])=>`<label><input type="radio" name="mxec" value="${v}"${(t.ec||1)===v?' checked':''}><span><b>${a}</b><small>${b}</small></span></label>`).join('')}</fieldset><div class="acts"><button class="btn" data-a="mxw" data-v="0">返回</button><button class="btn key" data-a="mxx">開始延長作答</button></div>`
+  :'<p>是否繼續作答？</p><div class="acts"><button class="btn key" data-a="mxw" data-v="1">繼續作答</button><button class="btn" data-a="mxsub">立即交卷</button></div>'}</section>`;
+}
+/* 每半秒核對一次時間；切回分頁、解除鎖定時也立刻核對。mxOff 是畫面剛換成「時間已結束」的時間，避免正在點選項的手誤按到交卷 */
+let mxOff=0;const mxRem={};
+function mxTick(){
+  if(!M||pg.b!=='mock'&&pg.b!=='home')return;const p=mxIn();
+  if(!p){for(const e of $$('[data-mxl]',view)){const s=mxRun(e.dataset.mxl);if(!s||mxSt(s)!=='r'){if($('#pop').hidden)render(true);return}e.textContent=mxLeftT(s)}return}
+  const s=mxDue(p);if(s.st==='w'){if(!$('.mxw')){closeDlg();closePop();zoomOff();$('#toast').hidden=true;mxOff=Date.now();render();scrollTo(0,0);$('.mxw')?.focus({preventScroll:true})}return}
+  const e=$('#mxtm');if(!e)return;e.lastElementChild.textContent=mxTm(s);if(s.st!=='r')return;
+  e.className='mxtm'+mxLv(s);const l=s.dl-Date.now(),w=mxRem[s.id];mxRem[s.id]=l;for(const m of[5,10])if(w>m*6e4&&l<=m*6e4){toast(`剩下不到 ${m} 分鐘`,5000);break}
+}
+setInterval(mxTick,500);for(const e of['focus','pageshow'])addEventListener(e,mxTick);document.addEventListener('visibilitychange',mxTick);
+mxWide.addEventListener?.('change',()=>{if(mxIn())mxCUp()});
+// 其他分頁存了模考紀錄：併進來，同一場的畫面跟著更新
+addEventListener('storage',e=>{
+  const k=/^vet:p:(m[rx])$/.exec(e.key||'')?.[1],pd=uid&&e.key==='vet:pend:'+uid;if(!e.newValue||!(k&&cloud==='local')&&!pd)return;
+  let o;try{o=JSON.parse(e.newValue)}catch{return}
+  if(k)for(const p in o)P[k][p]=over(k,P[k][p],o[p]);else for(const id in o){const[j,p]=id.split('~');if(isM(j)&&p)P[j][p]=over(j,P[j][p],o[id])}
+  if(M)mxSync();
+});
+
+/* ── 交卷與計分 ── */
+const mxOk=(key,c)=>isOk({a:key},c);   // 官方答案可以是一個、多個（任一個都給分）或 *（一律給分，沒作答也給分）
+const mxScore=(p,a,K)=>[...a].filter((c,k)=>mxOk(K[k],c)).length*mxSpec(p).full/K.length;
+let mxBusy=0;
+function mxSubmit(p){
+  if(mxBusy||!mxRun(p))return;mxBusy=1;const sub=mxSub(p);
+  loadText(sub).then(()=>{
+    mxBusy=0;const s=mxDue(p),here=mxIn()===p;if(!s)return render();
+    const K=mxL(p).map(r=>TXT[r.i].a),f=s.f??s.a,ec=s.st==='x'?s.ec:0,s0=mxScore(p,f,K);
+    const v={v:1,t0:s.t0,dl:s.dl,te:Date.now(),n:s.n,a:s.a,u:s.u,x:s.x,k:K.join(','),s:[s0,ec===1?mxScore(p,s.a,K):s0],...(ec?{ec,tx:s.tx,f,fu:s.fu}:{})};
+    const L=mxLearn(p,v);if(Object.keys(L).length)putAll('ans',p,L);
+    const ok=putB('mx',p,s.id,v);putB('mr',p,s.id,null);closeDlg();if(!ok)say('這台裝置的儲存空間不足，這次的成績可能沒有存到。請先不要關閉這個分頁。');
+    if(!here)return;swap(`mock-r-${p}~${s.id}`);[pg.b,pg.a]=parse(pg.h);pg.st={};pg.op={};pg.n=0;render();lockDir();scrollTo(0,0);view.focus({preventScroll:true});
+  },()=>{mxBusy=0;closeDlg();toast('試題還沒載入成功，請檢查網路後再交卷。作答都還在。',5000)});
+}
+/* 交卷後才寫進作答紀錄，每題一場最多一筆。有限時內的答案就記那一個，限時未答才記延長後的答案：
+   兩次都沒作答的不寫（沒作答不等於不熟），官方一律給分的也不寫（得分不等於會）。
+   x 說明這一筆的情況（XN）：u 答對但不確定、e 延長才答對、c 限時內答對但延長後改錯、f 限時內答錯但延長後改對。
+   答錯照舊進錯題本；帶 x 的答對只算還不穩。穩定答對時保留你原本標的掌握程度 */
+function mxLearn(p,v){
+  const K=v.k.split(','),o={};
+  mxL(p).forEach((r,k)=>{
+    const key=K[k],a=v.a[k],f=(v.f??v.a)[k],c=f!=='-'?f:a;if(key==='*'||c==='-')return;
+    const l=get('ans',r.i),ok=mxOk(key,c),fin=mxOk(key,a),x=ok?f==='-'?'e':!fin?'c':v.u[k]==='u'?'u':'':fin?'f':'';
+    o[num(r.i)]={c,k:ok,t:v.te,n:(l?.n||0)+1,...(x?{x}:{}),...(ok&&!x&&l?.k&&l.m?{m:l.m}:{})};
+  });
+  return o;
+}
+
+/* ── 成績與檢討 ──
+   每題的結果依交卷當時的官方答案（v.k）：g 一律給分、k 答對、b 答錯、n 未作答。fr 是限時內的，ar 是最後的。
+   main 是計入完整成績的那一次：延長且計分看最後的答案，其他看限時內的答案；題目上標的「你選的」和答案卡的顏色都用它 */
+const mxC=new Map;
+function mxView(v){
+  if(mxC.has(v.id)&&mxC.get(v.id).v.te===v.te)return mxC.get(v.id);
+  const K=v.k.split(','),f=v.f??v.a,rs=(c,key)=>key==='*'?'g':c==='-'?'n':mxOk(key,c)?'k':'b';
+  const R=mxL(v.p).map((r,k)=>{const F=f[k],a=v.a[k],fr=rs(F,K[k]),ar=rs(a,K[k]),fin=v.ec===1;return{r,k,key:K[k],f:F,a,fr,ar,main:fin?ar:fr,c:fin?a:F,u:v.u[k]==='u',ch:a!==F}}),by=Object.fromEntries(R.map(x=>[x.r.i,x]));
+  const T={bad:x=>x.fr==='b'||x.ar==='b',no:x=>x.fr==='n'||x.ar==='n',u:x=>x.u,ext:x=>x.ch};T.todo=x=>T.bad(x)||T.no(x)||T.u(x);
+  const o={v,R,by,T,pk:Object.fromEntries(R.map(x=>[x.r.i,x.c==='-'?'':x.c])),te:v.te,tag:i=>mxTag(by[i]),line:i=>v.ec&&by[i].ch?mxLine(by[i],v.ec):''};mxC.set(v.id,o);return o;
+}
+const MR={k:['答對','check'],b:['答錯','x'],n:['未作答','minus'],g:['一律給分','check']};
+const mxTag=x=>`<span class="mxr1 ${x.main}">${ic(MR[x.main][1])}${MR[x.main][0]}</span>${x.u?`<span class="mxr1 u">${ic('help')}不確定</span>`:''}`;
+function mxLine(x,ec){
+  const n=c=>c==='-'?'未作答':c,t=x.key==='*'?'一律給分':x.a==='-'?'延長後清除答案':x.fr==='n'?x.ar==='k'?'延長後答對':'延長後答錯':x.fr==='k'?x.ar==='k'?'延長後改選，仍答對':'延長後改錯':x.ar==='k'?'延長後改對':'延長後改選，仍答錯';
+  return`<p class="mxln">${keepw(`限時內 <b>${n(x.f)}</b>`)}${ic('right')}${keepw(`最後 <b>${n(x.a)}</b>`)}<span>${t}${ec===2?'，不計分':''}</span></p>`;
+}
+function mxReview(p,id){
+  const D=mxDone(p),no=D.findIndex(x=>x.id===id),v=D[no];if(!v)return lost('找不到這場模考的紀錄');
+  const V=mxView(v),{R,T}=V,c=(k,f)=>R.filter(x=>x[k]===f).length,g=R.filter(x=>x.key==='*'),ec=v.ec||0,ans=v.n-mxCnt(v.f??v.a,'-'),df=v.s[1]-v.s[0];
+  const row=(t,k,s)=>`<tr><th scope="row">${t}</th><td class="s">${s}</td><td>${c(k,'k')+c(k,'g')}</td><td>${c(k,'b')}</td><td>${c(k,'n')}</td></tr>`;
+  const upd=textDone[mxSub(p)]?R.filter(x=>TXT[x.r.i]&&TXT[x.r.i].a!==x.key).map(x=>x.r.n):[];
+  const f=T[pg.st.mf]?pg.st.mf:'',L=R.filter(x=>!f||T[f](x)).map(x=>x.r),F=[['','全部'],['bad','答錯'],['no','未答'],['u','不確定'],['todo','待檢討'],...(ec?[['ext','延長作答']]:[])];
+  const meta=[`不確定 <b>${c('u',true)}</b> 題`,`正式作答時間 <b>${mmss(mxT1(v))}</b>`,ec&&`延長時間 <b>${mmss(mxT2(v))}</b>`,`限時內完成率 <b>${pct(ans,v.n)}</b>`,df&&`完整比正式${df>0?'多':'少'} <b>${mxPt(Math.abs(df))}</b> 分`].filter(Boolean);
+  return`<div class="in dt mxv1"><header class="dh lh"><h1>${cmpTx(mxNm(p))}</h1><p class="mute">第 ${no+1} 次模考，${mxDay(v.te)} 交卷</p></header>
+  <div class="qw"><table class="mxsm"><thead><tr><td></td><th scope="col">成績</th><th scope="col">答對</th><th scope="col">答錯</th><th scope="col">未答</th></tr></thead><tbody>${row(keepw('正式'),'fr',mxPt(v.s[0]))}${ec?row(keepw(ec===1?'完整作答':'延長後'),'ar',ec===1?mxPt(v.s[1]):'<small>不計分</small>'):''}</tbody></table>
+  <p class="mxmt">${meta.map(t=>keepw(t)).join('<i>｜</i>')}</p>
+  ${ec===1?'':`<p class="note">${ec?'延長期間不計分':'沒有延長作答'}，完整作答成績同正式成績 ${mxPt(v.s[1])} 分。</p>`}${g.length?`<p class="note">第 ${g.map(x=>x.r.n).join('、')} 題官方一律給分，算在答對。</p>`:''}${upd.length?`<p class="note w">第 ${upd.join('、')} 題的官方答案在你交卷後有更正。成績維持交卷當時的計分，題目顯示的是目前的答案。</p>`:''}
+  <div class="acts mxac"><button class="btn sm" data-a="mxs" data-v="${p}">重新模考</button><a class="btn sm" href="#mock-h-${p}">歷次紀錄</a></div>
+  <details class="fo mxcd" data-o="mxcd"${pg.st.fo?.mxcd===false?'':' open'}><summary>答案卡${ic('down','dn')}</summary><div class="fb"><p class="mxlg r">${[['k','答對'],['b','答錯'],['n','未答'],...(g.length?[['g','一律給分']]:[])].map(([k,t])=>`<span><i class="${k}">${ic(MR[k][1])}</i>${t}</span>`).join('')}<span><i class="u"></i>不確定</span>${ec?'<span><i class="e">延</i>延長期間作答或修改</span>':''}</p><div class="mxgd">${R.map(x=>`<button class="mxk ${x.main}${x.u?' u':''}${ec&&x.ch?' e':''}" data-a="mxj" data-v="${x.r.i}" aria-label="第 ${x.r.n} 題，${MR[x.main][0]}${x.u?'，不確定':''}${ec&&x.ch?'，延長期間作答或修改':''}">${x.r.n}${ic(MR[x.main][1])}</button>`).join('')}</div>${ec?`<p class="note">顏色依${ec===1?'完整作答':'正式作答'}的結果。</p>`:''}</div></details>
+  <div class="chips mxfl" role="group" aria-label="檢討哪些題目">${F.map(([k,t])=>`<button class="chip" data-a="mxmf" data-v="${k}" aria-pressed="${k===f}">${t} ${k?R.filter(T[k]).length:R.length}</button>`).join('')}</div>${ec?'<p class="note">答錯與未答包含限時內和最後的作答，任一次符合就會列出。</p>':''}
+  <div id="res">${qblock(L,{mx:V,md:1,none:'沒有符合的題目。'})}</div></div></div>`;
+}
+/* ── 歷次紀錄 ── */
+function mxHist(p){
+  const D=mxDone(p),r=mxRun(p);
+  return`<div class="in dt"><header class="dh lh"><h1>${cmpTx(mxNm(p))}</h1><p class="mute">歷次模考紀錄</p></header><div class="qw">
+  ${r?`<a class="contb" href="#mock-run-${p}">${ic('watch')}<span class="tx"><b>繼續模考</b><small>${mxStT(p,r)}</small></span>${ic('right')}</a>`:''}
+  ${D.length?`<table class="mxhs"><thead><tr>${['作答日期','正式成績','完整成績','作答時間','操作'].map((t,k)=>`<th scope="col">${keepw(k&&k<4?t.slice(0,2)+'<i>'+t.slice(2)+'</i>':t)}</th>`).join('')}</tr></thead><tbody>${D.map((v,k)=>`<tr><th scope="row">${keepw(mxDay(v.te))} ${keepw(`第 ${k+1} 次`)}</th><td>${mxPt(v.s[0])}</td><td>${mxPt(v.s[1])}${v.ec===2?'<small>延長不計分</small>':''}</td><td>${mmss(mxT1(v)+mxT2(v))}${v.ec?'<small>含延長</small>':''}</td><td><a class="btn sm" href="#mock-r-${p}~${v.id}" aria-label="檢討第 ${k+1} 次模考">檢討</a></td></tr>`).join('')}</tbody></table>`:'<div class="empty"><p>這份試卷還沒有完成的模考。</p></div>'}
+  ${r?'':`<p class="acts"><button class="btn" data-a="mxs" data-v="${p}">${D.length?'重新模考':'開始模考'}</button></p>`}</div></div>`;
+}
+function mockPage(){
+  if(!pg.a)return mxHome();const a=mxArg();if(!a||!mxL(a.p).length)return lost('找不到這份試卷');
+  return a.k==='run'?mxExam(a.p):a.k==='h'?mxHist(a.p):mxReview(a.p,a.id);
+}
+
 /* ───────── 頁面與返回 ─────────
    每一筆瀏覽紀錄都有自己的狀態 pg：b 頁面、a 參數、st 這一頁的篩選與展開、op 各題開著的面板、n 已畫的題數、y 捲動位置、an 畫面上的第一題。
-   返回時照原樣還原；五個主要頁面從導覽列再點回來時，也接著上次的位置。
+   返回時照原樣還原；六個主要頁面從導覽列再點回來時，也接著上次的位置。
    章節與單元頁離開時另外把位置存在這台裝置（vet:pos），首頁的「繼續上次學習」用它回到原處。 */
-const root=document.documentElement,PAGES={home,learn,disease:()=>pg.a?diseasePage():wikiPage(),ch:chapPage,bank,list:listPage,practice,review,search:searchPage,change:changeWrap,source:sourcePage};
-const MAINS=['home','learn','disease','bank','review'];
+const root=document.documentElement,PAGES={home,learn,disease:()=>pg.a?diseasePage():wikiPage(),ch:chapPage,bank,list:listPage,practice,mock:mockPage,review,search:searchPage,change:changeWrap,source:sourcePage};
+const MAINS=['home','learn','disease','bank','mock','review'];
 let pg={k:0,h:'',b:'home',a:'',st:{},op:{},sec:'home'},PGS=new Map,trail=[],mem={},seq=0,ln=0,nx=null,ny=null,bk=0,quiet=0;
 try{history.scrollRestoration='manual'}catch{}
 const blank=(h,st)=>({k:++seq,h,st:st||{},op:{},n:0,y:0,sec:''});
 /* 網址。科目學習：learn-<科>（章節目錄）、learn-<科>-kp 重點觀念、-cmp 比較、-stat 進階考頻分析；learn-all-kp 六科綜合、learn-cross-kp 跨科。
+   正式模考：mock（選年度與科目）、mock-run-<考卷> 作答、mock-h-<考卷> 歷次紀錄、mock-r-<考卷>~<場次> 成績與檢討。
    舊網址照樣能開：top…、analysis-all 是重點觀念，stats…、analysis-<科> 是進階考頻分析，cat-… 是知識庫的篩選 */
 function parse(h){
   let x=h;try{x=decodeURIComponent(x)}catch{}
@@ -1907,7 +2206,7 @@ function parse(h){
   if(b==='stats')return see(a||S.stat.sub,'stat');
   if(b==='analysis')return see(a,a==='all'?'kp':'stat');
   if(b==='cat'&&/^[ogkt]-./.test(a)){const v=a.slice(2);S.dis={...D0.dis,...a[0]==='t'?{cat:CAT.some(c=>c[0]===v)?v:'all'}:{[a[0]]:v}};return['disease','']}
-  if(['disease','ch','review','list'].includes(b))return[b,b==='review'?({unit:'fav',star:'fav',weak:'kp'})[a]??a:a];
+  if(['disease','ch','review','list','mock'].includes(b))return[b,b==='review'?({unit:'fav',star:'fav',weak:'kp'})[a]??a:a];
   return[['bank','practice','search','change','source'].includes(b)?b:b==='cat'?'disease':'home',''];
 }
 const cleanH=h=>h==='home'?'':h;
@@ -1936,7 +2235,7 @@ function onHash(){
   let h=cleanH(location.hash.slice(1));if(quiet){pg.h=h;quiet=0;tagK();return}
   let k=0;try{k=history.state?.k||0}catch{}if(bk){k=bk;bk=0}
   if(pg.k&&h===pg.h&&(k===pg.k||!k))return;
-  leave();h=canon(h);const old=PGS.get(k),was=pg;let back=false;
+  const mi=mxIn();leave();h=canon(h);const old=PGS.get(k),was=pg;let back=false;
   if(old&&old.h===h){back=true;const i=trail.lastIndexOf(k);if(i>=0)trail.length=i+1;else trail=[...trail.filter(x=>x<k),k];pg=old;tagK()}
   else{
     const[b,a]=parse(h),m0=!a&&MAINS.includes(b)&&!nx&&b!==was.b?mem[b]:null,m=m0&&(b!=='learn'||m0.h===h)?m0:ny;
@@ -1945,11 +2244,11 @@ function onHash(){
   }
   nx=ny=null;[pg.b,pg.a]=parse(h);
   pg.sec||=secOfPage(was);PGS.set(pg.k,pg);if(PGS.size>80)PGS.delete(PGS.keys().next().value);
-  show(back);
+  show(back);mxLeft(mi);
 }
 // 這一頁算在哪個主要功能底下：從科目學習一路點進來的單元仍算科目學習，導覽列依此顯示
 function secOfPage(was){
-  if(!pg.a&&MAINS.includes(pg.b))return pg.b;if(pg.b==='review')return'review';if(pg.b==='ch')return'learn';
+  if(!pg.a&&MAINS.includes(pg.b))return pg.b;if(pg.b==='review'||pg.b==='mock')return pg.b;if(pg.b==='ch')return'learn';
   if(pg.b==='disease')return was?.sec==='learn'?'learn':'disease';return['search','change','source'].includes(pg.b)?'':was?.sec||'';
 }
 function show(back){
@@ -1959,7 +2258,7 @@ function show(back){
     :an?()=>{if(document.getElementById('q-'+an.i)){pg.fix=null;hold(an)}}:y?()=>{if(root.scrollHeight-innerHeight>=y-2){pg.fix=null;lockDir();scrollTo(0,y)}}:null;
   render();lockDir();if(!(an&&document.getElementById('q-'+an.i)))scrollTo(0,y);pg.fix?.();
 }
-const upOf=()=>pg.b==='ch'&&node(pg.a)?(ch=>ch.length?'ch-'+ch.at(-1):'learn-'+node(pg.a).s)(chain(pg.a).slice(0,-1)):pg.b==='disease'&&pg.a?'disease':pg.b==='review'&&pg.a?'review':pg.b==='practice'?run()?.h||'home':pg.b==='list'?'bank':pg.b==='change'?'source':'home';
+const upOf=()=>pg.b==='ch'&&node(pg.a)?(ch=>ch.length?'ch-'+ch.at(-1):'learn-'+node(pg.a).s)(chain(pg.a).slice(0,-1)):pg.b==='disease'&&pg.a?'disease':(pg.b==='review'||pg.b==='mock')&&pg.a?pg.b:pg.b==='practice'?run()?.h||'home':pg.b==='list'?'bank':pg.b==='change'?'source':'home';
 function goBack(){
   const k=trail.at(-2),p=PGS.get(k);if(!p){nav(upOf());return}
   const at=pg.k;try{history.back()}catch{}
@@ -1968,7 +2267,7 @@ function goBack(){
 // 頁面的名稱：返回按鈕與手機頂列用。舊的練習紀錄可能存著舊網址，一起對到現在的名稱
 function pname(h,p){
   if(h==null)return'';const i=h.indexOf('-'),b=i<0?h:h.slice(0,i),a=i<0?'':h.slice(i+1);
-  if(b==='disease'&&a)return DIS[a]?uname(a):'知識庫';if(b==='ch')return node(a)?tName(a):'科目學習';if(b==='list')return p?.t||'題目清單';if(b==='review'&&a)return RVX.find(x=>x[0]===a)?.[1]||'我的複習';
+  if(b==='disease'&&a)return DIS[a]?uname(a):'知識庫';if(b==='ch')return node(a)?tName(a):'科目學習';if(b==='list')return p?.t||'題目清單';if(b==='mock'&&a)return{run:'模考作答',h:'歷次模考紀錄',r:'模考檢討'}[a.split('-')[0]]||'正式模考';if(b==='review'&&a)return RVX.find(x=>x[0]===a)?.[1]||'我的複習';
   return{'':'首頁',home:'首頁',practice:'練習',search:'搜尋',change:'校正對照',source:'資料來源',top:'科目學習',stats:'科目學習',analysis:'科目學習',cat:'知識庫'}[b]??NAV.find(x=>x[0]===b)?.[1]??'首頁';
 }
 
@@ -1978,7 +2277,7 @@ function chrome(){
   pg.t=pg.b==='list'&&pg.st.f?listTitle(pg.st.f):pname(pg.h);
   const p=PGS.get(trail.at(-2)),main=!pg.a&&MAINS.includes(pg.b),to=p?p.t||pname(p.h,p):pname(upOf()),kp=paneKind();
   $('#bar').innerHTML=`${main?`<b class="tt0">${pg.b==='home'?'獸醫國考考點庫':E(pname(pg.h))}</b>`:`<button class="back" data-a="back">${ic('back')}<span>${E(to)}</span></button>`}<span class="gap"></span>${kp?`<button class="cbtn pbt" data-a="pane" aria-controls="pane">${ic('pane')}<span>${kp==='toc'?'目錄':'清單'}</span></button>`:''}${pg.b==='search'||pg.b==='home'?'':`<a class="ib ph1" href="#search" aria-label="搜尋">${ic('search')}</a>`}<button class="ib ph1" data-a="more" aria-label="更多" aria-haspopup="dialog">${ic('dots')}</button>`;
-  root.dataset.b=pg.b+(pg.a?'1':'');root.classList.toggle('nobar',main);
+  root.dataset.b=pg.b+(pg.a?'1':'');root.classList.toggle('exam',!!mxIn());root.classList.toggle('nobar',main);
   drawPane(kp);
 }
 /* 左側清單：章節頁是這一科的目錄，單元頁是知識庫目前的清單。預設收合，開或關會記住（S.pn）；
@@ -2014,7 +2313,7 @@ function render(keep){
 const busyEdit=()=>{const a=document.activeElement;return!!(a&&a.matches('input,textarea,select')&&(view.contains(a)||$('#pane').contains(a))||$('.ed',view))};
 // 雲端的筆記比畫面上的新、而且還沒動手改，就換成新的
 function noteSync(){const t=$('#pop [data-un]');if(!t||t.value!==t.defaultValue)return;const v=um(t.dataset.un)?.t||'';if(v!==t.value)t.value=t.defaultValue=v}
-let sr=0;function softRefresh(){if(!M)return;clearTimeout(sr);sr=setTimeout(()=>{noteSync();if(busyEdit()||!$('#pop').hidden&&popK!=='note')return;if($('.q',view))refreshCards();else if(pg.b!=='change'&&pg.b!=='source'&&pg.b!=='search')render(true)},80)}
+let sr=0;function softRefresh(){if(!M)return;clearTimeout(sr);sr=setTimeout(()=>{if(mxIn()){mxSync();return}noteSync();if(busyEdit()||!$('#pop').hidden&&popK!=='note')return;if($('.q',view))refreshCards();else if(pg.b!=='change'&&pg.b!=='source'&&pg.b!=='search')render(true)},80)}
 
 /* 練習設定：從哪些題目、做幾題、什麼順序。選擇會記住，下次直接按開始 */
 const PSET={all:L=>L,todo:L=>L.filter(r=>!get('ans',r.i)),bad:L=>L.filter(r=>get('ans',r.i)&&!get('ans',r.i).k)},PSN=[['all','全部'],['todo','沒做過'],['bad','上次答錯']];
@@ -2121,6 +2420,7 @@ const act={
   xq(v,b,i){const q=b.closest('.q'),o=op(i);o.x=o.x?0:1;q.classList.toggle('x',!!o.x);q.querySelector('.xp').setAttribute('aria-expanded',!!o.x)},
   allx(){const a=anchor();pg.allx=pg.allx?0:1;for(const r of cur.L)op(r.i).x=pg.allx;$$('#ql .q').forEach(q=>{q.classList.toggle('x',!!pg.allx);q.querySelector('.xp').setAttribute('aria-expanded',!!pg.allx)});$('#qt').outerHTML=qtool();hold(a)},
   pick(v,b,i){
+    if(mxIs(i)){toast('這場模考已經交卷，答案不能再改');return}
     if(live[i]){if(!shown(i))toast('這題作答過了，要再做一次請按「重作」');return}
     if(shown(i)){peek(i);toast(SEENT);return}
     delete op(i).sa;delete op(i).re;live[i]=v;keepAtt();
@@ -2133,7 +2433,7 @@ const act={
   },
   // 重作：清掉這次選的選項、看過答案的狀態與所有會透露答案的畫面，回到題幹。以前的作答紀錄不動，重新作答後才更新
   redo(v,b,i){
-    closePop();i=i||b.dataset.i;delete live[i];delete seen[i];keepAtt();const n=op(i).note;pg.op[i]={x:1,sa:0,re:1,note:n};
+    closePop();i=i||b.dataset.i;if(mxIs(i))return;delete live[i];delete seen[i];keepAtt();const n=op(i).note;pg.op[i]={x:1,sa:0,re:1,note:n};
     if(pg.run){markRun(i,'a','-');markRun(i,'v','-');runUI()}redraw(i);tally();if(cur.o.inl)knMark();toHead(i);qEl(i)?.querySelector('.o')?.focus({preventScroll:true});
   },
   star(v,b,i){const m=get('mk',i)||{};put('mk',i,{...m,s:!m.s,at:Date.now()});redraw(i);document.querySelector(`#q-${CSS.escape(i)} .star`)?.focus({preventScroll:true})},
@@ -2162,6 +2462,43 @@ const act={
   run5(v,b){startRun(uname(v),'disease-'+v,shuffle(byLv(v,DIS[v].kid&&!b.dataset.all).P).slice(0,5))},
   one(v){S.one=v==='1';pg.n=0;render(true);lockDir();scrollTo(0,0)},rgo(v){saveRun({i:+v});rdraw()},rend(){saveRun({done:1});render();scrollTo(0,0)},rback(){const r=run();saveRun({done:0,i:Math.max(0,r.ids.findIndex((x,k)=>!runSt(r,k)))});render();scrollTo(0,0)},
   ragain(){const r=run(),a=runA(r);startRun(r.t.replace(/，重做錯題$/,'')+'，重做錯題',r.h,r.ids.map(i=>BY[i]).filter(x=>x&&a[x.i]&&!isOk(TXT[x.i],a[x.i])))},
+  /* 正式模考 */
+  mxm(v){S.mx.md=v;render(true)},
+  mxmn(v,b){const n=mxDone(v).length;openPop(b,'mx'+v,SN[mxSub(v)][2],`${mxRun(v)?'':`<button class="mi" data-a="mxs" data-v="${v}">${ic('redo')}<span>重新模考<small>以前的紀錄都會保留</small></span></button>`}<a class="mi" href="#mock-h-${v}">${ic('hist')}<span>歷次紀錄<small>共 ${n} 次</small></span></a>`,'mn')},
+  // 開始：有還沒交卷的就接著做，不會重新開始。試題與附圖載好才能按開始，按了才起算時間
+  mxs(v){
+    closePop();if(mxRun(v)){closeDlg();nav('mock-run-'+v,{});return}
+    openDlg('start:'+v,mxStart(v));const at=()=>{const d=$('#mxd');return d.open&&d.dataset.k==='start:'+v};
+    mxPrep(v).then(()=>{if(at())openDlg('start:'+v,mxStart(v,'ok'))},()=>{if(at())openDlg('start:'+v,mxStart(v,'err'))});
+  },
+  mxno(){closeDlg()},
+  mxgo(v){
+    closeDlg();if(!mxRun(v)){
+      if(!textDone[mxSub(v)]||mxBad(v).length)return;const t=Date.now(),n=mxL(v).length,id='m'+t.toString(36)+Math.random().toString(36).slice(2,5);
+      const s={v:1,p:v,id,n,t0:t,dl:t+mxSpec(v).min*6e4,st:'r',i:0,a:'-'.repeat(n),u:'-'.repeat(n),x:'0'.repeat(n)};mxSet(s,{},1);
+    }nav('mock-run-'+v,{});
+  },
+  mxp(v){mxEdit((s,k)=>s.a[k]===v?null:{a:mxAt(s.a,k,v),x:mxAt(s.x,k,(parseInt(s.x[k],32)&~(1<<LET.indexOf(v))).toString(32))})},   // 選了已排除的選項，就取消排除
+  mxe(v){mxEdit((s,k)=>{if(s.a[k]===v){toast('這是你選的答案，要先改選或清除答案才能排除');return null}return{x:mxAt(s.x,k,(parseInt(s.x[k],32)^1<<LET.indexOf(v)).toString(32))}})},
+  mxclr(){mxEdit((s,k)=>s.a[k]==='-'?null:{a:mxAt(s.a,k,'-')});if(document.activeElement===document.body)$('#mxo .o')?.focus({preventScroll:true})},
+  mxu(){mxEdit((s,k)=>({u:mxAt(s.u,k,s.u[k]==='u'?'-':'u')}))},
+  mxgt(v){mxGo(+v)},
+  mxnn(){const s=mxRun(mxIn());if(!s)return;const k=[...Array(s.n)].map((_,j)=>(s.i+1+j)%s.n).find(j=>s.a[j]==='-');if(k==null)toast('全部題目都已作答');else mxGo(k)},
+  mxc(){pg.st.card=mxCOn()?0:1;mxCUp()},mxcf(v){pg.st.cf=v;mxUI()},
+  mxend(){const s=mxDue(mxIn());if(!s||s.st==='w'){mxTick();return}openDlg('end',`<h2 id="mxdt">確定交卷？</h2><p class="mxwn">${mxNum(s.a,s.u)}</p><p class="note">交卷後無法修改答案。</p><div class="acts"><button class="btn" data-a="mxno" autofocus>繼續檢查</button><button class="btn key" data-a="mxsub">確認交卷</button></div>`)},
+  // 視窗開著時剛好到期：先進入時間結束的畫面，不直接交卷
+  mxsub(){const p=mxIn(),was=p&&mxRun(p)?.st,s=p&&mxDue(p);if(!s||Date.now()-mxOff<700)return;if(was==='r'&&s.st==='w'){mxTick();return}mxSubmit(p)},
+  mxw(v){if(Date.now()-mxOff<700)return;pg.st.ws=+v;render();$('.mxw')?.focus({preventScroll:true})},
+  mxx(){const s=mxDue(mxIn());if(s?.st!=='w')return;const k=s.a.indexOf('-');mxSet(s,{st:'x',ec:pg.st.ec===2?2:1,tx:Date.now(),i:k<0?s.i:k},1);pg.st.ws=0;render();lockDir();scrollTo(0,0)},
+  mxout(){const s=mxRun(mxIn());if(s)openDlg('out',`<h2 id="mxdt">離開這場模考？</h2><p>${mxByeT(s)}</p><div class="acts"><button class="btn" data-a="mxno" autofocus>留在這裡</button><button class="btn key" data-a="mxgone">離開</button></div>`)},
+  mxgone(){closeDlg();mxBye=1;if(PGS.get(trail.at(-2))?.h==='mock')goBack();else nav('mock')},
+  mxbk(v){closeDlg();nav('mock-run-'+v,{})},
+  // 檢討：換篩選、從答案卡跳到某一題（不在目前的篩選裡就換回全部）
+  mxmf(v){pg.st.mf=v;pg.n=0;pg.op={};render(true)},
+  mxj(v){
+    if(!cur.L.some(r=>r.i===v))pg.st.mf='';const L=pg.st.mf?cur.L:cur.o.mx.R.map(x=>x.r);pg.n=Math.max(pg.n||0,Math.min(L.length,L.findIndex(r=>r.i===v)+10));   // 多排幾題，最後一題也捲得到畫面上方
+    if(!qEl(v)||cur.n<pg.n)render(true);const e=qEl(v);if(e){toQ(e);toQ(e)}   // 第一次捲過去後工具列才固定在上方，再對一次才不會被它遮住
+  },
   /* 首頁、複習與搜尋 */
   skip(){skip++;const x=lastL()[0];$('#rec').innerHTML=recHTML(suggest(unitH(x?.h)),!x);$('#rec [data-a=skip]')?.focus({preventScroll:true})},
   fty(v){pg.st.ty=v;pg.n=0;render(true)},
@@ -2210,6 +2547,8 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(t.tagName
   else if(d.d){S.dis[d.d]=t.value;pg.st.n=0;render(true)}
   else if(d.st){S.stat[d.st]=t.value;render(true)}
   else if(d.s==='qsort')setSort(t.value);
+  else if(d.s==='mxex'){S.mx.ex=t.value;render(true)}
+  else if(t.name==='mxec')pg.st.ec=+t.value;
   else if(d.et){const r=BY[d.et];r.t=t.value;r.T=r.T.filter(x=>x!==r.t);r.U=r.U.filter(x=>x!==r.t);saveOv(r,`主要章節改為「${topKey(TOP[r.t])}」`)}
   else if(d.lv){const r=BY[d.lv],u=d.u,l=[...ALL].find(x=>r[x].includes(u));for(const x of ALL)r[x]=r[x].filter(y=>y!==u);if(t.value)r[t.value]=[...r[t.value],u];saveOv(r,`「${uname(u)}」由${LN[l]}改為${t.value?LN[t.value]:'移除'}`)}
   else if(d.an){const r=BY[d.an];r.an=Object.keys(AN).filter(k=>$(`[data-an="${r.i}"][value="${k}"]`)?.checked).join('');saveOv(r,`動物改為${[...r.an].map(k=>AN[k]).join('、')||'無'}`)}
@@ -2235,7 +2574,8 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!$('#zoom').hidden)zoomOff();else if(!$('#pop').hidden)closePop(1);else if(root.classList.contains('po'))root.classList.remove('po');else if(typing)t.blur();return}
   if(e.key==='Enter'&&t.id==='sq'){const a=$('#sres .best .bn a,#sres .ul a');if(a&&!e.isComposing){e.preventDefault();a.click()}return}
   if(e.key==='Enter'&&typing){const k={ed:'addd',ec:'addc',mg:'merge',nu:'newunit'}[t.id?.slice(0,2)],bx=t.closest('.fld');if(k&&bx&&t.matches('input')){e.preventDefault();bx.querySelector(`[data-a=${k}]`).click()}else if(t.id==='prn')$('#prgo').click();else if(['kw','dq','cq'].includes(t.id)&&!e.isComposing)t.blur();return}
-  if(typing||e.metaKey||e.ctrlKey||e.altKey||!M)return;const k=e.key.toLowerCase();
+  if(typing||e.metaKey||e.ctrlKey||e.altKey||!M||$('#mxd')?.open)return;const k=e.key.toLowerCase();
+  if(mxIn()){if($('#pop').hidden&&$('#zoom').hidden)mxKey(k,e);return}   // 模考作答中只認得模考自己的按鍵，搜尋、顯示答案、收藏都停用
   if(k==='/'){e.preventDefault();if(pg.b==='search')$('#sq').focus();else if(pg.b==='bank')$('#kw').focus();else if(pg.b==='disease'&&!pg.a)$('#dq').focus();else{nav('search');$('#sq')?.focus()}return}
   if(!$('#pop').hidden&&popK!=='note')return;const L=qs();
   if(pg.run&&S.one&&(k==='arrowright'||k==='arrowleft')){const b=$$('#rnav [data-a=rgo]')[k==='arrowright'?$$('#rnav [data-a=rgo]').length-1:0];if(b&&!b.disabled&&(k==='arrowleft'?+b.dataset.v<run().i:+b.dataset.v>run().i)){e.preventDefault();b.click()}return}
@@ -2256,7 +2596,7 @@ addEventListener('scroll',()=>{tip.hidden=true;const y=Math.max(0,scrollY);pos=[
 for(const e of['wheel','touchmove','pointerdown','keydown'])addEventListener(e,()=>{pg.fix=null},{passive:true});
 addEventListener('hashchange',onHash);addEventListener('resize',()=>{if(!$('#pop').hidden)placePop()});
 phone.addEventListener?.('change',()=>{closePop();render(true)});
-addEventListener('pagehide',()=>{leave(1);store.set('ui3',S)});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){leave(1);store.set('ui3',S)}});
+addEventListener('pagehide',()=>{leave(1);store.set('ui3',S)});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){leave(1);store.set('ui3',S);for(const id in pend)if(id.startsWith('mr~'))flush(id)}});
 
 /* ───────── 啟動 ───────── */
 look();root.classList.toggle('rail',!!store.get('rail',0)||!!S.pn&&/^#(ch|disease)-/.test(location.hash));if(cleanH(location.hash.slice(1)))view.innerHTML=wait('題庫載入中　<span id="bytes"></span>');

@@ -1363,7 +1363,7 @@ function vToc(s){
   <div class="toch">${u?`<button class="lk" data-a="openall">${chapsOf(s).some(c=>S.learn.op[c.id])?'全部收合':'全部展開'}</button>`:'<span></span>'}<span>題數</span></div>
   <div class="toc" id="toc">${tocView(s)}</div>
   <p class="note tail"><button class="lk" data-a="bq" data-q="${yq({sub:s})}">看${SN[s][1]}全部 ${nf(RX.filter(r=>r.s===s).length)} 題</button></p>
-  ${det('bk','目錄依據與題數怎麼算',`<div class="bk">${u?`<p>${b[0]?`<b lang="${s==='lab'?'zh':'en'}">${E(b[0])}</b><span>${b[1]}</span>`:`<b>${SN[s][2]}</b>`}</p><p class="note">${b[2]}</p>`:`<p>${bookNote(bk)}</p><p class="note">${s!=='pharm'?'這本書的章節與印刷頁碼。'+E(bk?.note||''):'這本書的章節與印刷頁碼。它是藥理解析優先引用的主要教材；章次和統整目錄不同，不是逐頁對應的翻譯。掃描檔沒有章末自我測驗與附錄。'}</p>`}
+  ${det('bk','目錄依據與題數怎麼算',`<div class="bk">${u?`<p>${b[0]?`<b lang="${s==='lab'?'zh':'en'}">${E(b[0])}</b><span>${b[1]}</span>`:`<b>${SN[s][2]}</b>`}</p><p class="note">${b[2]}</p>`:`<p>${bookNote(bk)}</p><p class="note">${s!=='pharm'?'這本書的章節與印刷頁碼。'+E(bk?.note||''):'這本書的章節與印刷頁碼。它是藥理解析優先引用的主要教材；章次和統整目錄不同，不是逐頁對應的翻譯。掃描檔缺少大部分章末自我測驗與附錄。'}</p>`}
   <p class="note">${u?'題數是這一科考卷裡以該章為主要章節的題目，同一題在同一章只算一次。「近年變化」比較近五年與之前的每場平均；「尚未熟悉」依答對過的題數占比排。':'題數是解析引用到這一章頁碼的題目，一題只算在最直接引用的那一章。'}</p></div>`,'how')}`;
 }
 const tocHTML=(s,mini)=>{const pr=progress('t');return`<ul class="tl">${sortK(chapsOf(s).map(c=>c.id),S.learn.so,pr).map(k=>crow(k,0,pr,mini)).join('')}</ul>`};

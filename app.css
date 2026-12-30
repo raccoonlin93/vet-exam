@@ -391,7 +391,7 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 .rend{padding:18px 0 6px}.rend .big{font-size:24px;font-weight:600}.rend .big b{color:var(--sec-ink)}.rend .big span{margin-left:12px;font-size:16px;font-weight:400;color:var(--mute)}
 
 /* ───── 題庫 ───── */
-.dn1{font-size:12.5px}.bkp{max-width:1180px}.sm1{margin-bottom:6px}
+.dn1{font-size:12.5px}.bkp{max-width:1180px}.fst{display:contents}@media(max-width:720px){.bfr .fs{max-width:calc(50% - 4px)}}@media(min-width:721px) and (max-width:1100px){.bfr .fs:has([data-f=ch],[data-f=topic]){max-width:168px}}.sm1{margin-bottom:6px}
 @media(min-width:721px){.bkp{padding-top:0}}
 
 /* ───── 我的複習與資料管理 ───── */

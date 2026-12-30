@@ -7,7 +7,7 @@ const SN=Object.fromEntries(SUB.map(s=>[s[0],s])),SI=Object.fromEntries(SUB.map(
 const LET=['A','B','C','D','E'];
 // 各科章節依據的書；沒有指定課本的三科照實寫明。OVV：換過大綱的科目，版本較舊的「改分類」指的是舊主題，不再套用
 const BOOK={path:['Pathologic Basis of Veterinary Disease','Zachary 編，第 7 版，2022','章次依這本書的目錄，章內細項為自行整理。「教材目錄」可以改看原文書、《家畜病理學》上下冊與李崇道《獸醫病理學》各自的目錄與頁碼。'],
-  pharm:['Handbook of Veterinary Pharmacology','Hsu 編，第一版，2008','章次依這本書的目錄，章內細項為自行整理；「中毒與解毒」「維生素與礦物質」兩章是原書目錄沒有的。「教材目錄」可以改看英文第一版或中文第二版各自的目錄與頁碼。'],
+  pharm:['Handbook of Veterinary Pharmacology','Hsu 編，第一版，2008','章次依這本書的目錄，章內細項為自行整理；「中毒與解毒」「維生素與礦物質」兩章是原書目錄沒有的。「教材目錄」可以改看《獸醫藥理學手冊》第二版的目錄與頁碼，那是藥理解析優先引用的主要教材。'],
   lab:['獸醫實驗診斷學提要','修增第六版','章、節、項都依這本書的目錄。'],med:['','','沒有指定課本，章節依一般普通疾病學教科書的架構整理。'],inf:['','','沒有指定課本，章節依一般傳染病學教科書的架構整理。'],ph:['','','沒有指定課本，章節依一般公共衛生學教科書的架構整理。']};
 const OVV={path:2,pharm:2,lab:3};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('vet:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('vet:'+k,JSON.stringify(v));return true}catch{return false}},del(k){try{localStorage.removeItem('vet:'+k)}catch{}}};
@@ -49,7 +49,7 @@ function negAt(r,t){
    舊版存過的 km（先讀觀念或先做題目）已經不用，讀到就忽略。 */
 const F0={kw:'',sub:'',topic:'',exam:'',y:'',dis:'',own:'',lv:'',st:'',sim:'',rep:'',wide:'',ng:'',fc:'',an:'',og:'',cs:'',img:'',set:'',ids:'',no:'',sort:'new'};
 const D0={v:1,yr:store.get('ui2',{}).yr??null,mode:'fast',ans:false,fs:1,dn:1,one:true,pn:0,
-  learn:{sub:'path',vw:'toc',so:'toc',bv:'u',op:{},sc:'',kso:'e',kch:'',cch:''},dis:{q:'',cat:'all',so:'n',sub:'',g:'',o:'',k:'',x:'',xs:'P',xl:'up'},bank:{...F0},
+  learn:{sub:'path',vw:'toc',so:'toc',bv:'u',bvs:{},op:{},sc:'',kso:'e',kch:'',cch:''},dis:{q:'',cat:'all',so:'n',sub:'',g:'',o:'',k:'',x:'',xs:'P',xl:'up'},bank:{...F0},
   stat:{sub:'path',vw:'bar',lv:'chap',so:'n',raw:0,win:5},pr:{set:'all',n:10,ord:'r'},mx:{ex:'',md:'l'},sq:[]};   // mx：正式模考上次選的考次（空白＝最新）與成績顯示方式
 let S=(o=>{const s={...D0,...o};for(const k of['learn','dis','bank','stat','pr','mx'])s[k]={...D0[k],...o[k]};if(s.mode!=='stem')s.mode='fast';if(s.learn.vw==='stat')s.learn.vw='toc';if(s.stat.vw==='raw')s.stat.vw='bar';return s})(store.get('ui3',{})),noPos=0;   // 考頻分析與原始數據是次要的看法，下次開啟從章節目錄、章節比較開始
 let sT;const saveUI=()=>{clearTimeout(sT);sT=setTimeout(()=>store.set('ui3',S),250)};
@@ -594,12 +594,12 @@ const bkCh=(b,p)=>b.ch.find(c=>p>=c.a&&p<=c.b);
 // 不叫「第 N 章」的章（導論、附錄）在資料裡有 l
 const chNo=c=>c.l||`第 ${c.n} 章`,chTitle=c=>c.l?c.z||c.t:`第 ${c.n} 章 ${c.z||c.t}`;
 // 頁碼按鈕用的短書名；完整書名與版次在詳細教材依據和資料來源頁
-const BSN={zach7en:'原文7版',hung1zh:'家畜上',hung2zh:'家畜下',leezh:'李崇道',hsu1en:'英文1版',hsu2zh:'中文2版'},pgShort=(b,t)=>`${BSN[b.id]||E(b.s)} ${t.replace(/^(pp?\.)\u00a0/,'$1')}`;
+const BSN={zach7en:'原文7版',hung1zh:'家畜上',hung2zh:'家畜下',leezh:'李崇道',hsu1en:'英文手冊1版',hsu2zh:'藥理手冊',riv10en:'VPT 10版'},pgShort=(b,t)=>`${BSN[b.id]||E(b.s)} ${t.replace(/^(pp?\.)\u00a0/,'$1')}`;
 const pgText=(b,ps)=>ppText(b,ps)||(c=>c?chNo(c):'附錄')(bkCh(b,ps[0]));
 const chPages=(b,c)=>{const x=bkPP(b,c.a),y=bkPP(b,c.b);return x!=null&&y!=null?`pp.\u00a0${x}–${y}`:''};
 /* 每本書各自的對照表：cq 章→題、sq 章.節→題、pq 頁→題、lq 只能依主題歸章（還沒有頁碼）的題。
    一題在一本書裡只歸一章：有頁碼就看最直接的那筆引用落在哪一章，沒有就依主題對應的章。
-   依主題歸章只用在藥理（兩本書每一題都查）；病理有四本書，沒有引用到的書就不列這一題。
+   依主題歸章只用在藥理（每一題都查過主教材，沒有頁碼的題也要能從目錄找到）；病理有四本書，沒有引用到的書就不列這一題。
    same 是「網站的章 → 這本書的哪幾章」，一章可以對到好幾章。 */
 function kbPrep(d){
   d.books.forEach((b,bi)=>{b.i=bi;b.cq={};b.sq={};b.pq={};b.lq={};b.u=(d.sub==='pharm'?'':d.sub+':')+bi;b.byN=Object.fromEntries(b.ch.map(c=>[c.n,c]));b.same={};for(const c of b.ch)for(const m of[].concat(c.same||[]))(b.same[m]??=[]).push(c.n)});
@@ -652,9 +652,10 @@ const ansL=q=>q.a==='*'?'一律給分':[...q.a].join('、')+(q.a.length>1?'（�
 /* 主要教材頁碼：每本書只列最直接支持官方答案的那一筆，按了展開詳細教材依據並捲到那一筆（data-r 是引用的順序）。
    只用來排除其他選項的引用（第 6 欄是 1）不算；只有部分支持或僅確認章節的照樣標明；沒有直接支持時寫出外部資料或查證狀態。
    頁碼都經過 pgText 換成印刷頁碼 */
-const zhFirst=kb=>x=>kb.sub!=='pharm'||kb.books[x[0]].lang==='zh'?0:1;
+// 書的顯示順序：資料裡每本書的 pr（1 是核心主教材，由 kb/<科>_rules.json 決定）；沒有 pr 的科目照引用的順序
+const bkPr=kb=>x=>kb.books[x[0]].pr??0;
 function mainPg(r,x,kb){
-  const R=x.r||[],X=x.x||[],rk={p:0,r:1,c:2},zh=zhFirst(kb),G=new Map;R.forEach((v,n)=>{if(!v[5]&&!(rk[G.get(v[0])?.[0][3]]<=rk[v[3]]))G.set(v[0],[v,n])});
+  const R=x.r||[],X=x.x||[],rk={p:0,r:1,c:2},zh=bkPr(kb),G=new Map;R.forEach((v,n)=>{if(!v[5]&&!(rk[G.get(v[0])?.[0][3]]<=rk[v[3]]))G.set(v[0],[v,n])});
   const C=[...G.values()].sort((a,b)=>rk[a[0][3]]-rk[b[0][3]]||zh(a[0])-zh(b[0])),dir=C[0]?.[0][3]==='p',bt=(n,t,w='')=>`<button class="kxpg" data-a="kref" data-v="${n}" title="看這一筆的詳細依據">${t}${w?`<small>${w}</small>`:''}</button>`;
   const ch=C.map(([v,n])=>{const b=kb.books[v[0]],c=v[3]==='c'&&bkCh(b,v[1][0]);return bt(n,pgShort(b,c?chNo(c):pgText(b,v[1])),{r:'部分支持',c:'僅確認章節'}[v[3]])}).join('')+(X.length&&!dir?bt('x','外部資料',X.length+' 筆'+(!R.length&&r.kv==='e'?'，部分支持':'')):'')+(!C.length&&!X.length&&R.length?bt('','詳細依據'):'');
   const w=C.length?'':R.length?'無直接教材依據':X.length?'無教材頁碼':'未找到可靠出處',st=/[ve]/.test(r.kv)?KST[r.kv][0]:'';
@@ -669,15 +670,15 @@ function mainPg(r,x,kb){
    資料欄位（data/kx）：t 考點、a 答案說明、b 先備觀念、ik 看圖重點（附圖題）、o 逐選項［成立與否, 依據, 說明］、c 易混淆、tm 英文名詞［英文, 中文解釋］、
    fl 答題提醒（官方答案有爭議、更正給分、題目瑕疵）、al 知識提醒（教材與可靠現行資料有重大出入）、r 教材引用、x 外部來源。
    例行的版本差異（新版補充、僅中文版…）不在公開資料裡，也不顯示。 */
-/* 教材依據：同一本書的引用併成一個白框，不再一筆一張卡片。中文版排前面。
+/* 教材依據：同一本書的引用併成一個白框，不再一筆一張卡片。核心主教材（pr 最小）排前面。
    書名那一行的頁碼只收「支持答案」而且那一頁確實寫到的引用；僅確認章節的不列頁碼，改寫出章節。
    只用來判斷其他選項的引用（第 6 欄是 1）不另外加標籤：摘要照列在後面，頁碼跟在那一句後面，不併進書名那一行，才不會看起來像是支持官方答案。
    第 7 欄（病理）：f 圖表編號、n 題目敘述與教材高度吻合（text 正文、table 表格、figure 圖說）、g 考題附圖與教材圖片的比對（s 同一張、m 相似）。
-   「高度吻合」「相同圖片」只是比對結果，不表示題目出自這本書；手上的原文書版次也可能和命題當時不同。藥理把中文版排前面，其他科照引用的順序。 */
+   「高度吻合」「相同圖片」只是比對結果，不表示題目出自這本書；手上的原文書版次也可能和命題當時不同。藥理照 pr 把《獸醫藥理學手冊》排前面，其他科照引用的順序。 */
 const NRT={text:'正文高度吻合',table:'表格高度吻合',figure:'圖說高度吻合'},IMT={s:'相同圖片',m:'相似病變圖（非原圖）'};
 function refBooks(kb,refs){
   const G=new Map;for(const r of refs)(G.get(r[0])||G.set(r[0],[]).get(r[0])).push(r);
-  const zh=zhFirst(kb),at=X=>` data-r="${X.map(r=>refs.indexOf(r)).join(' ')}"`;
+  const zh=bkPr(kb),at=X=>` data-r="${X.map(r=>refs.indexOf(r)).join(' ')}"`;
   return[...G].sort((x,y)=>zh(x)-zh(y)).map(([bi,L])=>{
     const b=kb.books[bi],A=L.filter(r=>!r[5]),O=L.filter(r=>r[5]),pp=X=>ppText(b,X.filter(r=>r[3]!=='c').flatMap(r=>r[1])),chs=[...new Set(L.map(r=>{const c=bkCh(b,r[1][0]);return c?chTitle(c):'附錄'}))];
     const rows=(X,own)=>{const M=new Map;for(const r of X)if(r[4])(M.get(r[4])||M.set(r[4],[]).get(r[4])).push(r);return[...M].map(([t,rs])=>{const r=rs[0],x=r[6]||{},p=own||x.f?pp(rs):'';return`<li${own?' class="o"':''}${at(rs)}>${x.f?`<b class="kxfg" lang="en">${E(x.f)}</b>`:''}${E(t)}${r[3]==='r'?'<small class="keepw">部分支持</small>':r[3]==='c'?`<small>僅確認章節${r[2]?'：'+E(r[2]):''}</small>`:''}${p?`<small>${p}</small>`:''}${x.g||x.n?`<em class="kxnr">${[IMT[x.g],NRT[x.n]].filter(Boolean).join('；')}</em>`:''}</li>`}).join('')},li=rows(A)+rows(O,1);
@@ -740,11 +741,13 @@ function kbPanel(r,q,o){
   <p class="kxz"><button class="kxqa" data-a="kb" data-v="end">收合解析</button></p></div>`);
 }
 /* ── 科目學習：教材目錄 ── */
-// 每一科可以切換的目錄：藥理用語言（en、zh）當代號，其他科用書碼。S.learn.bv 是各科共用的一個設定，換到沒有這個代號的科目就回到統整目錄
-const BKV={pharm:[['u','統整目錄','統整'],['en','英文第一版','英文版'],['zh','中文第二版','中文版']],
+/* 每一科可以切換的目錄：只列規則上要公開目錄的書（資料裡 toc 不是 0）。藥理只有《獸醫藥理學手冊》（代號 zh，排第一、也是預設）加統整目錄；
+   VPT 第十版與英文第一版手冊只供查證與引用，不提供目錄。其他科用書碼。
+   選擇記在 S.learn.bvs[科]；舊版各科共用的 S.learn.bv（u／en／zh／書碼）只當第一次的預設：藥理的 en 一律改成 zh，不適用的代號回到預設 */
+const BKV={pharm:[['zh','獸醫藥理學手冊','藥理手冊'],['u','統整目錄','統整']],
   path:[['u','統整目錄','統整'],['zach7en','原文書第七版','原文書'],['hung1zh','家畜病理學上冊','家畜上'],['hung2zh','家畜病理學下冊','家畜下'],['leezh','李崇道','李崇道']]};
-const bvOf=s=>{const v=S.learn.bv;return hasKB(s)&&BKV[s]?.some(x=>x[0]===v)?v:'u'};
-const bkOf=(s,v)=>KB[s]?.books.find(b=>b.id===v||b.lang===v);
+const bvOf=s=>{if(!hasKB(s)||!BKV[s])return'u';const ok=v=>BKV[s].some(x=>x[0]===v);let v=(S.learn.bvs||{})[s]??S.learn.bv;if(s==='pharm'&&v==='en')v='zh';if(!ok(v))v=s==='pharm'?'zh':'u';if(v!=='u'&&KB[s]&&!bkOf(s,v))v='u';return v};
+const bkOf=(s,v)=>KB[s]?.books.find(b=>(b.id===v||b.lang===v)&&b.toc!==0);
 const tocView=s=>{const v=bvOf(s);return v==='u'?tocHTML(s):bookToc(s,v)};
 const topPg=(kb,b,L,n=5)=>{const c={};for(const i of L)for(const x of kb.q[i]?.[2]||[])if(x[0]===b.i)for(const p of x.slice(1))c[p]=(c[p]||0)+1;return Object.entries(c).sort((x,y)=>y[1]-x[1]||x[0]-y[0]).slice(0,n).map(([p,k])=>[+p,k])};
 const topKp=(kb,L,n=4)=>{const c={};for(const i of L){const k=kb.q[i]?.[1][0];if(k)c[k]=(c[k]||0)+1}return Object.entries(c).filter(x=>x[1]>1).sort((x,y)=>y[1]-x[1]).slice(0,n)};
@@ -769,7 +772,7 @@ function bookToc(s,lang){
 }
 const bookNote=b=>b?`<b lang="${b.lang==='en'?'en':'zh'}">${E(b.t)}</b><span>${E([b.au,b.ed,b.yr,b.pub].filter(Boolean).join('，'))}</span>`:'';
 // 統整目錄的章：每本書各在哪一章、哪幾頁（對到好幾章時只列章次）
-const chBooks=id=>{const n=node(id),kb=n&&KB[n.s];if(!kb)return'';const m=+id.split('-')[1];return kb.books.map(b=>{const L=(b.same[m]||[]).map(x=>b.byN[x]);return L.length===1?`<span>${E(b.s)}　${chNo(L[0])}　${chPages(b,L[0])}</span>`:L.length?`<span>${E(b.s)}　第 ${rng(L.map(c=>c.n))} 章</span>`:kb.books.length>2?'':`<span>${E(b.s)}　沒有對應的章</span>`}).join('')};
+const chBooks=id=>{const n=node(id),kb=n&&KB[n.s];if(!kb)return'';const m=+id.split('-')[1],bs=kb.books.filter(b=>b.toc!==0);return bs.map(b=>{const L=(b.same[m]||[]).map(x=>b.byN[x]);return L.length===1?`<span>${E(b.s)}　${chNo(L[0])}　${chPages(b,L[0])}</span>`:L.length?`<span>${E(b.s)}　第 ${rng(L.map(c=>c.n))} 章</span>`:bs.length>2?'':`<span>${E(b.s)}　沒有對應的章</span>`}).join('')};
 /* ───────── 一條知識 ─────────
    鍵值和題目列的 r.k 相同：對照過教材的題目是「K＋知識點代碼」，其他科是考點分組的代碼。
    main　主要在考這一條的題目。一題只有一個主要知識點，和題號列的「同考點共 N 題」是同一份分組（RK）。
@@ -808,7 +811,7 @@ const knTi=(x,full)=>full&&x.kp?knSay(x):E(knName(x));
 /* 展開中的知識點與同考點清單上方的那一塊：核心知識、教材位置、補充，下面直接接題目。
    o.full 標題已經寫出整句，不再重複；o.btn 帶清單的答案按鈕；o.add 補充 */
 function knTop(x,o){
-  const kb=KB[kpSub(x.c)],f=kfn(kb,x.kp[1]),pp=kpPages(kb,x.c).sort((a,b)=>zhFirst(kb)(a)-zhFirst(kb)(b)),ad=o.add?.[x.k],say=!o.full&&knName(x)!==x.kp[0],m=(f?`<span>${f}</span>`:'')+pgChips(kb,pp);
+  const kb=KB[kpSub(x.c)],f=kfn(kb,x.kp[1]),pp=kpPages(kb,x.c).sort((a,b)=>bkPr(kb)(a)-bkPr(kb)(b)),ad=o.add?.[x.k],say=!o.full&&knName(x)!==x.kp[0],m=(f?`<span>${f}</span>`:'')+pgChips(kb,pp);
   return say||m||ad||o.btn?`<div class="knc">${say?`<p class="ks1">${knSay(x)}</p>`:''}${m||o.btn?`<div class="kn3">${m?`<p class="kxh3">${m}</p>`:''}${o.btn?iaBtn():''}</div>`:''}${ad?`<div class="ks2"><b>補充</b><ul class="dots kgs">${ad.map(t=>`<li>${E(t)}</li>`).join('')}</ul></div>`:''}</div>`:'';
 }
 /* 一列知識。o.full 直接寫出整句（內容頁與待複習），否則先寫考點名稱（重點觀念清單）；
@@ -1038,8 +1041,8 @@ const citePg=(kb,b,L,p)=>p.length?'<span>考題最常引用</span>'+p.map(([x,k]
 function unitBooks(d,all,rx){
   if(rx){const kb=KB.pharm,Q=all.filter(r=>r.s==='pharm').map(r=>r.i);if(!rx.refs.length&&!rx.x?.length)return'';
     const G=new Map;for(const r of rx.refs)(G.get(r[0])||G.set(r[0],[]).get(r[0])).push(r);
-    const rows=[...G].sort((x,y)=>(kb.books[x[0]].lang==='zh'?0:1)-(kb.books[y[0]].lang==='zh'?0:1)).map(([bi,L])=>{const b=kb.books[bi],by={};for(const r of L){const c=bkCh(b,r[1][0]);(by[c?chTitle(c):'附錄']??=[]).push(...r[1])}return bookRow(b,Object.entries(by).map(([c,ps])=>`${cmpTx(c)}　<em>${pgText(b,ps)}</em>`).join('<br>'),citePg(kb,b,Q,topPg(kb,b,Q,4)))}).join('');
-    return ksec('book','教材閱讀位置',`${rows||'<p class="mute">兩本教材都沒有專屬段落。</p>'}${detL('bkm','詳細引用',()=>`${rx.st==='p'?'':`<p class="fx kxgt"><span class="kxst kxs-${KST[rx.st][1]}">${KST[rx.st][0]}</span></p>`}${rx.refs.length?refBooks(kb,rx.refs):''}${rx.x?.length?`<h3>外部資料</h3>${extList(rx.x)}`:''}`)}`)}
+    const rows=[...G].sort((x,y)=>bkPr(kb)(x)-bkPr(kb)(y)).map(([bi,L])=>{const b=kb.books[bi],by={};for(const r of L){const c=bkCh(b,r[1][0]);(by[c?chTitle(c):'附錄']??=[]).push(...r[1])}return bookRow(b,Object.entries(by).map(([c,ps])=>`${cmpTx(c)}　<em>${pgText(b,ps)}</em>`).join('<br>'),citePg(kb,b,Q,topPg(kb,b,Q,4)))}).join('');
+    return ksec('book','教材閱讀位置',`${rows||'<p class="mute">教材沒有這個藥的專屬段落。</p>'}${detL('bkm','詳細引用',()=>`${rx.st==='p'?'':`<p class="fx kxgt"><span class="kxst kxs-${KST[rx.st][1]}">${KST[rx.st][0]}</span></p>`}${rx.refs.length?refBooks(kb,rx.refs):''}${rx.x?.length?`<h3>外部資料</h3>${extList(rx.x)}`:''}`)}`)}
   const h=bookTop(KBS.filter(s=>KB[s]).flatMap(s=>{const L=all.filter(r=>r.s===s).map(r=>r.i),kb=KB[s];return kb.books.map(b=>{const p=topPg(kb,b,L,4);return p.length?[cites(kb,b,L),bookRow(b,[...new Set(p.map(x=>bkCh(b,x[0])).filter(Boolean).map(chTitle))].map(cmpTx).join('、'),citePg(kb,b,L,p))]:[0,'']})}));
   return ksec('book','教材閱讀位置',h);
 }
@@ -1064,7 +1067,7 @@ const freqSec=o=>o.core.length?`<div data-sec="freq">${detL('fq','詳細考頻�
 const doneRow=id=>`<div class="fin"><span>讀完了，這一頁你覺得</span>${flagSeg(id)}</div>`;
 
 /* ── 搜尋：教材章節與知識點 ── */
-const findBk=q=>KBS.flatMap(s=>(KB[s]?.books||[]).flatMap(b=>b.ch.flatMap(c=>[[c,-1,chTitle(c)+' '+c.t],...c.sec.map((x,j)=>[c,j,x[1]]).filter(y=>c.sec[y[1]][0]<=2)].filter(x=>x[2].toLowerCase().includes(q)).map(([c,j])=>({b,c,j,n:(j<0?b.cq[c.n]||[]:secQ(b,c,j)).length}))))).sort((a,b)=>b.n-a.n);
+const findBk=q=>KBS.flatMap(s=>(KB[s]?.books||[]).filter(b=>b.toc!==0).flatMap(b=>b.ch.flatMap(c=>[[c,-1,chTitle(c)+' '+c.t],...c.sec.map((x,j)=>[c,j,x[1]]).filter(y=>c.sec[y[1]][0]<=2)].filter(x=>x[2].toLowerCase().includes(q)).map(([c,j])=>({b,c,j,n:(j<0?b.cq[c.n]||[]:secQ(b,c,j)).length}))))).sort((a,b)=>b.n-a.n);
 const findKp=q=>KBS.flatMap(s=>Object.entries(KB[s]?.kp||{}).filter(([k,v])=>v[0].toLowerCase().includes(q)).map(([k,v])=>({k,v,s}))).sort((a,b)=>b.v[2].length-a.v[2].length);
 const kpOf=k=>{for(const s of KBS){const x=KB[s]?.kp[k];if(x)return x}};   // 知識點代碼各科不重複（藥理以外的科目前面有科目代碼）
 
@@ -1360,7 +1363,7 @@ function vToc(s){
   <div class="toch">${u?`<button class="lk" data-a="openall">${chapsOf(s).some(c=>S.learn.op[c.id])?'全部收合':'全部展開'}</button>`:'<span></span>'}<span>題數</span></div>
   <div class="toc" id="toc">${tocView(s)}</div>
   <p class="note tail"><button class="lk" data-a="bq" data-q="${yq({sub:s})}">看${SN[s][1]}全部 ${nf(RX.filter(r=>r.s===s).length)} 題</button></p>
-  ${det('bk','目錄依據與題數怎麼算',`<div class="bk">${u?`<p>${b[0]?`<b lang="${s==='lab'?'zh':'en'}">${E(b[0])}</b><span>${b[1]}</span>`:`<b>${SN[s][2]}</b>`}</p><p class="note">${b[2]}</p>`:`<p>${bookNote(bk)}</p><p class="note">${s!=='pharm'?'這本書的章節與印刷頁碼。'+E(bk?.note||''):bv==='en'?'這本書的章節與印刷頁碼。':'這本書的章節與印刷頁碼；版次比英文版新，章次與內容都有增修，不是逐頁對應的翻譯。掃描檔沒有章末自我測驗與附錄。'}</p>`}
+  ${det('bk','目錄依據與題數怎麼算',`<div class="bk">${u?`<p>${b[0]?`<b lang="${s==='lab'?'zh':'en'}">${E(b[0])}</b><span>${b[1]}</span>`:`<b>${SN[s][2]}</b>`}</p><p class="note">${b[2]}</p>`:`<p>${bookNote(bk)}</p><p class="note">${s!=='pharm'?'這本書的章節與印刷頁碼。'+E(bk?.note||''):'這本書的章節與印刷頁碼。它是藥理解析優先引用的主要教材；章次和統整目錄不同，不是逐頁對應的翻譯。掃描檔沒有章末自我測驗與附錄。'}</p>`}
   <p class="note">${u?'題數是這一科考卷裡以該章為主要章節的題目，同一題在同一章只算一次。「近年變化」比較近五年與之前的每場平均；「尚未熟悉」依答對過的題數占比排。':'題數是解析引用到這一章頁碼的題目，一題只算在最直接引用的那一章。'}</p></div>`,'how')}`;
 }
 const tocHTML=(s,mini)=>{const pr=progress('t');return`<ul class="tl">${sortK(chapsOf(s).map(c=>c.id),S.learn.so,pr).map(k=>crow(k,0,pr,mini)).join('')}</ul>`};
@@ -1912,7 +1915,7 @@ function sourcePage(){
   <section><h2>各科章節的依據</h2><dl class="why">${SUB.map(s=>`<dt>${s[2]}</dt><dd>${BOOK[s[0]][0]?`${E(BOOK[s[0]][0])}，${BOOK[s[0]][1]}<small>${BOOK[s[0]][2]}</small>`:BOOK[s[0]][2]}</dd>`).join('')}</dl></section>
   <section><h2>分類方式</h2>${p.map(x=>`<p>${E(x)}</p>`).join('')}</section>
   <section><h2>考過幾場、相關幾題</h2><p>${KNH}</p><p>各科的章節題數、考試年度範圍和歷年出題率的算法，寫在科目學習的「進階考頻分析」與各頁的「詳細考頻與跨科分析」。題數是歷年統計，不代表下次一定會考。</p></section>
-  <section><h2>藥理學的教材查證</h2><p>藥理學 ${nf(of('pharm').length)} 題逐題對照兩本教材：Handbook of Veterinary Pharmacology（Walter H. Hsu 編，第一版，2008，英文）與《獸醫藥理學手冊》第二版（Walter H. Hsu 原著，王渭賢等編譯，藝軒圖書出版社，2016，中文）。兩本版次不同，各自保留章節與頁碼，沒有當成逐頁對應的翻譯。畫面上的頁碼都是印刷頁碼。兩版之間例行的增修不另外標示；教材與可靠的現行資料有重大出入、會影響解題、觀念或用藥安全時，解析會加一句「知識提醒」並附來源。官方答案有爭議、考選部更正給分或題目有瑕疵時，另以「答題提醒」說明，官方答案不變。</p>
+  <section><h2>藥理學的教材查證</h2><p>藥理學 ${nf(of('pharm').length)} 題逐題對照三本教材，查找與引用有固定的優先順序。主要教材是《獸醫藥理學手冊》第二版（Walter H. Hsu 原著，王渭賢等編譯，藝軒圖書出版社，2016，中文）：每一題都先查它，它寫得夠就只引用它，科目學習的「教材目錄」也只提供這本書的章節與頁碼。它沒有寫到或寫得不夠的地方，以 Veterinary Pharmacology and Therapeutics 第十版（Jim E. Riviere、Mark G. Papich 主編，Wiley-Blackwell，2018，英文）補充。Handbook of Veterinary Pharmacology 第一版（Walter H. Hsu 編，Wiley-Blackwell，2008，英文）是中文手冊的前一版原文，主要用來核對辨識文字、原文名稱與版本差異，只有前兩本都不足、或兩版說法不同而影響作答時才列為依據。三本書各自保留章節與頁碼，沒有當成逐頁對應的翻譯；畫面上的頁碼都是印刷頁碼。同一個知識點只列最直接的一筆來源，不逐本重複。教材之間例行的增修不另外標示；教材與可靠的現行資料有重大出入、會影響解題、觀念或用藥安全時，解析會加一句「知識提醒」並附來源。官方答案有爭議、考選部更正給分或題目有瑕疵時，另以「答題提醒」說明，官方答案不變。</p>
   <p class="fx kxgt">${stRow(ph)}</p></section>
   <section><h2>病理學的教材查證</h2><p>病理學 ${nf(of('path').length)} 題逐題對照四本教材：Pathologic Basis of Veterinary Disease 第七版（James F. Zachary 主編，Elsevier，2022，英文，以下稱原文書）、《家畜病理學》上、下冊（洪春彬等，家畜衛生試驗所，2019 電子書）與《獸醫病理學》（李崇道編著，國立編譯館主編、黎明文化印行；手上的掃描檔沒有版權頁，版次不詳，全書沒有附圖）。四本書各自保留章節與印刷頁碼；原文書線上內容的頁碼帶有 e（例如 720.e1），圖表編號照書上的寫法（Figure、Table、Box、E-Figure）。</p>
   <p>查找的先後依出題年代調整：108 年起的題目先查原文書的正文、表格、圖片與圖說，107 年以前的題目先查兩套中文教材，再互相補充。這只是查找順序，不是命題來源的判定，實際引用哪一本看哪一本的內容支持答案。解析裡的「高度吻合」是指題目的敘述和教材那一處的文字、表格或圖說很接近；「相同圖片」是指實際比對過考題附圖與教材圖片。這兩種標示都不表示題目出自那本書，而且歷年命題用的原文書版次可能不同，頁碼與圖號只能以第七版為準。教材之間說法不同時照各自的內容說明，不一律認定較舊的教材有誤；官方答案不變。</p>
@@ -2550,7 +2553,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(t.tagName
   if('y'in d){const p=t.closest('.yrow');let a=+$('[data-y="0"]',p).value,b=+$('[data-y="1"]',p).value;if(a>b)d.y==='0'?b=a:a=b;yrB();setY(a,b);pg.n=0;render(true);if(popK==='yr')popBody(yrPop())}
   else if(d.f){const f=S.bank,k=d.f;if(t.value==='set'){syncF();openPop(t,'yr','考試年度',yrPop());return}let all=k==='sub';if(k==='ey')all=pickEy(t.value);else f[k==='ch'?'topic':k]=t.value;if(k==='sub'&&f.topic&&node(f.topic)?.s!==f.sub&&f.sub)f.topic='';if(k==='topic'||k==='ch')f.wide='';pg.n=0;if(all)render(true);else{relist(1);syncF()}saveUI()}
   else if(d.p){const s=pg.st;s[d.p]=t.value;if(d.p==='t')s.u='';if(d.p==='sub')s.tch='';s.n=0;pg.n=0;render(true)}
-  else if(d.l){const L=S.learn;L[d.l]=t.value;Object.assign(pg.st,{n:0,kx:''});pg.n=0;if(d.l==='sc'){L.kch='';swap(lnH())}if(d.l==='kch')pg.st.tg='';render(true)}
+  else if(d.l){const L=S.learn;if(d.l==='bv')(L.bvs??={})[L.sub]=t.value;else L[d.l]=t.value;Object.assign(pg.st,{n:0,kx:''});pg.n=0;if(d.l==='sc'){L.kch='';swap(lnH())}if(d.l==='kch')pg.st.tg='';render(true)}
   else if(d.d){S.dis[d.d]=t.value;pg.st.n=0;render(true)}
   else if(d.st){S.stat[d.st]=t.value;render(true)}
   else if(d.s==='qsort')setSort(t.value);

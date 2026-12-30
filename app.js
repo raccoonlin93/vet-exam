@@ -867,6 +867,21 @@ function knFor(L,ts){
   for(const t of ts||[])for(const c of KTP[t]||[])K.add('K'+c);
   return[...K].map(know).filter(x=>x.L.length).sort((a,b)=>b.e-a.e||b.L.length-a.L.length||byNew(a.L[0],b.L[0]));
 }
+/* 排列順序：同一個主要考查對象（同一種藥、同一個病、同一個觀念）的知識排在一起，一次讀完再換下一個。
+   A 已經依場次、題數由高到低排好，所以每一組第一次出現的那一條就是組內考最多的，拿它決定組的先後，組內維持原來的先後。
+   只換閱讀順序，不合併知識、不改次數。要在分好段落（knList 切「再看幾條」）之前做，而且每一段各自做一次 */
+function knGroup(A){const G=new Map;for(const x of A){const g=kgOf(x)||'='+x.k;G.has(g)?G.get(g).push(x):G.set(g,[x])}return[...G.values()].flat()}
+// 主要考查對象：對照過教材的知識點用 kb-*.json 的 kg（主題→知識點，鍵值是單元代碼或主題名稱）；
+// 沒有的（還沒整理教材的科目、還沒標的新知識點）才看題目的核心單元。認不出來就回空字串，自己一組
+const kgMap=kb=>kb.gk??=Object.fromEntries(Object.entries(kb.kg||{}).flatMap(([g,L])=>L.map(c=>[c,g])));
+const kgOf=x=>{const kb=x.c&&KB[kpSub(x.c)];return kb&&kgMap(kb)[x.c]||kgUnit(x)};
+/* 題目過半掛著同一個單元才算，底下還有單元的大類不算；檢驗、觀念、法規這類單元還要名稱裡真的提到它。
+   剩兩個以上時，名稱裡剛好只提到一個才用它；「甲、乙與丙的……」這種並列的不猜 */
+function kgUnit(x){
+  const Q=x.main.length?x.main:x.L,t=x.kp?.[0]||knName(x),n={};if(!x.kp&&/^[^的（]*、/.test(t))return'';for(const r of Q)for(const u of new Set(r.P))n[u]=(n[u]||0)+1;
+  const U=Object.keys(n).filter(u=>n[u]*2>Q.length&&DIS[u]&&!KID[u]?.length&&(!DIS[u].ty||DIS[u].ty==='drg'||says(DIS[u],t))),W=U.length>1?U.filter(u=>says(DIS[u],t)):U;
+  return W.length===1?W[0]:'';
+}
 // 先列幾條：考過兩場以上的最多 12 條，不滿 6 條就用考過一場的補滿
 const kn0=A=>Math.min(A.length,Math.max(6,Math.min(12,A.filter(x=>x.e>1).length)));
 function knList(A,key,o,tail='',lim){
@@ -1489,11 +1504,11 @@ const kbNeed=(ss,rx)=>{const L=ss.filter(s=>!KB[s]&&!kbBad[s]).map(s=>loadKB(s).
 function kTab(c){
   const{id,d,ts,all}=c,one=ts.length===1,s=ts.length?TOP[ts[0]].s:'',kb0=!!s&&hasKB(s),ss=new Set(all.filter(r=>r.kp).map(r=>r.s)),us=SUB.filter(x=>all.some(r=>r.s===x[0]));if(kb0)ss.add(s);if(d?.kb)ss.add('pharm');
   if(!kbNeed([...ss],d?.kb))return wait('重點內容載入中');
-  const kb=kb0?KB[s]:null,rx=d?.kb?RXD?.[d.id]:null,A=knFor(all,kb0?ts:[]),near=nearBy(d,all,ts),N=A.filter(x=>near(x)||own(x,rx)),K=A.filter(x=>x.c),a=N.filter(x=>x.c),top=kpT(a.slice(0,kn0(a)));
+  const kb=kb0?KB[s]:null,rx=d?.kb?RXD?.[d.id]:null,A=knFor(all,kb0?ts:[]),near=nearBy(d,all,ts),N=A.filter(x=>near(x)||own(x,rx)),K=A.filter(x=>x.c),a0=N.filter(x=>x.c),a=knGroup(a0),top=kpT(a.slice(0,kn0(a)));
   const G=one&&kb?.guide[ts[0]],sum=(G?.sum||[]).filter(x=>!said(top,x)),pl=[],add={};
   // 藥物條目的重點：和某一條知識講同一件事、只多一點細節的，放進那一條展開後的「補充」，不另外列一次；「同樣的……」跟著上一句走
   if(rx){const T=kpT(K),bk=RXF.flatMap(([k])=>rx[k]||[]),re=reOf([d.id]);let y;for(const x of rx.pearls||[])if(!said(T,x,bk)){
-    if(!/^同樣的/.test(x)){let m=1;y=null;for(const k of a)if(k.kp){const n=alike(k.kp[0],x);if(n>=m&&(!y||n>m)){y=k;m=n}}}
+    if(!/^同樣的/.test(x)){let m=1;y=null;for(const k of a0)if(k.kp){const n=alike(k.kp[0],x);if(n>=m&&(!y||n>m)){y=k;m=n}}}
     if(y)(add[y.k]??=[]).push(x);else pl.push(emph(x,re))}else y=null}
   // 二、完整觀念
   const src=d&&!rx?d.c.length?d:(d.up||[]).map(u=>DIS[to(u)]).find(x=>x?.c.length):null;
@@ -1506,7 +1521,7 @@ function kTab(c){
   const conf=(T.length?cmpList(ts.length>1&&!pg.st.mt?T.slice(0,6):T,ts.length>1?2:1,d,ts.length>1?0:one?3:1,one?ts[0]:'')+(ts.length>1&&T.length>6&&!pg.st.mt?`<button class="lk mr" data-a="st" data-k="mt" data-v="1">看全部 ${T.length} 張比較表</button>`:''):'')+(cf?`<dl class="rel">${cf}</dl>`:'')+(P.length?pairList(P,d.id):'');
   const nx=ts.length&&id!==d?.id?nextCh(id):'',bad=[...ss].some(x=>kbBad[x])||d?.kb&&kbBad.rx;
   return(bad?'<p class="tipb">教材資料沒有載入成功，先列出其他內容。<button class="lk" data-a="retry">再試一次</button></p>':'')+kgrid(
-    keySec(a,N.filter(x=>!x.c),A.filter(x=>!N.includes(x)),pl,us.length===1?us[0][1]:'',add)+ksec('full',one||d?'完整觀念':'單元導覽',full)+ksec('conf','易混淆比較',conf),
+    keySec(a,knGroup(N.filter(x=>!x.c)),knGroup(A.filter(x=>!N.includes(x))),pl,us.length===1?us[0][1]:'',add)+ksec('full',one||d?'完整觀念':'單元導覽',full)+ksec('conf','易混淆比較',conf),
     (d?relSec(d,all,P.flatMap(x=>[x.a,x.b]),id===d.id?'':ts[0],one):topRel(id,all))+(kb?bookSec(s,one?ts[0]:id,ts,Object.keys(kb.q).filter(i=>BY[i]&&inY(BY[i])&&ts.includes((BY[i].b||BY[i]).t))):d?unitBooks(d,all,rx):'')+(d&&id===d.id?nameSec(d):''),
     falseList(all)+freqSec({by:c.by,q:c.q,all,core:c.core,how:c.how||[]})+(d&&id===d.id?unitTools(d):'')+doneRow(id)+nx);
 }

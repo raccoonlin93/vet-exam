@@ -796,6 +796,7 @@ function know(k){
 const knName=x=>{if(x.kp&&x.main.some(r=>/綜合/.test(r.p)))return x.kp[0];const c={};for(const r of x.main.length?x.main:x.rel)if(r.p)c[r.p]=(c[r.p]||0)+1;return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||plain(TXT[x.L[0]?.i]).slice(0,60)||'同一題'};
 const knN=x=>[x.e?`考過 ${x.e} 場`:'',x.L.length!==x.e?`相關 ${x.L.length} 題`:''].filter(Boolean).join('・');
 const KNH='「考過幾場」只算主要在考這一條的題目；「相關幾題」另外包含也用得到這一條的題目，以及其他科的題目，所以數字會比較大。只有記住同一句話就能作答的題目才算同一條，藥名、病名或題幹相似不算。';
+const KGH='同一個主題的考點排在一起，主題的先後看其中考過最多場的那一條。';
 /* 句子裡把主角（題目的核心單元）標粗，先看到是在講誰。英文要整個字相符，FIP 才不會對到 fipronil；
    中文病名也比對去掉「症、病」的寫法，「心絲蟲症」才對得到「心絲蟲」 */
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),wre=w=>(/^\w/.test(w)?'\\b':'')+esc(w)+(/\w$/.test(w)?'\\b':'');
@@ -823,9 +824,9 @@ function knTop(x,o){
 }
 /* 一列知識。o.full 直接寫出整句（內容頁與待複習），否則先寫考點名稱（重點觀念清單）；
    o.sm 名稱下方的小字、o.n 取代右側的次數、o.x 收合時也要看得到的內容。點開後題目在原地展開，一次只開一條 */
-function knRow(x,o={}){
+function knRow(x,o={},cl=''){
   const on=pg.st.kx===x.k,lv=x.c?kpLevel(KPI[x.c]||[]).lv:0,v=E(x.k);
-  return`<li class="kn${o.full&&x.kp?' kf':''}${on?' o':''}" data-k="${v}"><div class="kn1" data-a="kx"><div class="kt"><p>${knTi(x,o.full)}</p>${o.sm?`<small>${o.sm}</small>`:''}</div><button class="kq" data-a="kx" data-v="${v}" aria-expanded="${on}">${lv?`<em>${dot(lv)}${MLV[lv][1]}</em>`:''}<span>${o.n||knN(x)}</span>${ic('down')}</button></div>${o.x||''}${on?knBody(x,o):''}</li>`;
+  return`<li class="kn${o.full&&x.kp?' kf':''}${on?' o':''}${cl}" data-k="${v}"><div class="kn1" data-a="kx"><div class="kt"><p>${knTi(x,o.full)}</p>${o.sm?`<small>${o.sm}</small>`:''}</div><button class="kq" data-a="kx" data-v="${v}" aria-expanded="${on}">${lv?`<em>${dot(lv)}${MLV[lv][1]}</em>`:''}<span>${o.n||knN(x)}</span>${ic('down')}</button></div>${o.x||''}${on?knBody(x,o):''}</li>`;
 }
 function knBody(x,o){
   const s=x.c?kpSub(x.c):'';if(s&&!kbOr(s,again(pg.b)))return`<div class="kn2">${wait('教材資料載入中')}</div>`;
@@ -877,23 +878,44 @@ function knFor(L,ts){
 /* 排列順序：同一個主要考查對象（同一種藥、同一個病、同一個觀念）的知識排在一起，一次讀完再換下一個。
    A 已經依場次、題數由高到低排好，所以每一組第一次出現的那一條就是組內考最多的，拿它決定組的先後，組內維持原來的先後。
    只換閱讀順序，不合併知識、不改次數。要在分好段落（knList 切「再看幾條」）之前做，而且每一段各自做一次 */
-function knGroup(A){const G=new Map;for(const x of A){const g=kgOf(x)||'='+x.k;G.has(g)?G.get(g).push(x):G.set(g,[x])}return[...G.values()].flat()}
+function knGroup(A){const G=new Map;for(const x of A){x.g=kgOf(x);const g=x.g||'='+x.k;G.has(g)?G.get(g).push(x):G.set(g,[x])}return[...G.values()].flat()}
+// 排好的清單裡，每一組從第幾條到第幾條（e 不含）
+const knRuns=A=>{const R=[];A.forEach((x,i)=>{const r=R.at(-1);r&&x.g&&r.g===x.g?r.e=i+1:R.push({g:x.g,s:i,e:i+1})});return R};
+/* 從第 p 條之後要列到第 n 條時，實際切在哪裡：切點落在一組中間，差幾條就整組列完，不然退到那一組之前；
+   特別大的組（退了會剩不到一半）才照原來的條數切開，其餘按「再看幾條」 */
+function knCut(A,n,p=0){
+  if(n>=A.length)return A.length;const r=knRuns(A).find(r=>r.s<n&&n<r.e);if(!r)return n;
+  return r.e-n<=Math.min(8,Math.max(3,n-p>>1))?r.e:r.s>p&&(r.s-p)*2>=n-p?r.s:n;
+}
+/* 小標題：兩條以上的組才寫，和這一頁的標題（me）相同就省略。單元用簡稱，太長或範圍寫法的用 data/kg.json 的 nm */
+const kgName=g=>{const t=KG.nm[g]||uname(g),m=t.match(/^比較：(.+)$/);return(m?m[1]+' 比較':t).replace(/^[a-z](?=[a-z]{3})| [a-z]$/g,c=>c.toUpperCase())};
+function knRows(A,n,o,me=[]){
+  const own=g=>me.includes(g)||me.includes(kgName(g).toLowerCase());
+  return knRuns(A).filter(r=>r.s<n).map(r=>{
+    const h=r.g&&r.e-r.s>1&&!own(r.g),z=Math.min(r.e,n);
+    return(h?`<li class="kgh"><h4>${cmpTx(kgName(r.g))}</h4></li>`:'')+A.slice(r.s,z).map((x,i)=>knRow(x,typeof o==='function'?o(x):o,h?i===z-r.s-1?' kgi kge':' kgi':'')).join('')}).join('');
+}
 // 主要考查對象：對照過教材的知識點用 kb-*.json 的 kg（主題→知識點，鍵值是單元代碼或主題名稱）；
-// 沒有的（還沒整理教材的科目、還沒標的新知識點）才看題目的核心單元。認不出來就回空字串，自己一組
+// 沒有的（還沒整理教材的科目、還沒標的新知識點）先看 data/kg.json 逐條指定的主題，再看題目的核心單元。認不出來就回空字串，自己一組
+/* data/kg.json：ok 觀念、檢驗、法規類的單元裡，範圍夠細、可以直接當一組的；nm 小標題用的短名稱；
+   kg 主題→考點（鍵值和 r.k 相同），核心單元不能代表真正在考的主題時才寫，「-」是確定自己一組的 */
+let KG={ok:new Set,nm:{},of:{}};
+const kgSet=d=>{KG={ok:new Set(d.ok),nm:d.nm||{},of:Object.fromEntries(Object.entries(d.kg||{}).flatMap(([g,L])=>L.map(k=>[k,g])))}};
 const kgMap=kb=>kb.gk??=Object.fromEntries(Object.entries(kb.kg||{}).flatMap(([g,L])=>L.map(c=>[c,g])));
-const kgOf=x=>{const kb=x.c&&KB[kpSub(x.c)];return kb&&kgMap(kb)[x.c]||kgUnit(x)};
-/* 題目過半掛著同一個單元才算，底下還有單元的大類不算；檢驗、觀念、法規這類單元還要名稱裡真的提到它。
+const kgOf=x=>{const kb=x.c&&KB[kpSub(x.c)],g=kb&&kgMap(kb)[x.c]||KG.of[x.k];return g==='-'?'':g||kgUnit(x)};
+/* 題目過半掛著同一個單元才算，底下還有單元的大類不算；檢驗、觀念、法規這類單元還要名稱裡真的提到它，或是它單獨一個而且列在 KG.ok。
    剩兩個以上時，名稱裡剛好只提到一個才用它；「甲、乙與丙的……」這種並列的不猜 */
 function kgUnit(x){
   const Q=x.main.length?x.main:x.L,t=x.kp?.[0]||knName(x),n={};if(!x.kp&&/^[^的（]*、/.test(t))return'';for(const r of Q)for(const u of new Set(r.P))n[u]=(n[u]||0)+1;
   const U=Object.keys(n).filter(u=>n[u]*2>Q.length&&DIS[u]&&!KID[u]?.length&&(!DIS[u].ty||DIS[u].ty==='drg'||says(DIS[u],t))),W=U.length>1?U.filter(u=>says(DIS[u],t)):U;
-  return W.length===1?W[0]:'';
+  if(W.length===1)return W[0];const V=Object.keys(n).filter(u=>n[u]*2>Q.length);return V.length===1&&KG.ok.has(V[0])?V[0]:'';
 }
-// 先列幾條：考過兩場以上的最多 12 條，不滿 6 條就用考過一場的補滿
-const kn0=A=>Math.min(A.length,Math.max(6,Math.min(12,A.filter(x=>x.e>1).length)));
-function knList(A,key,o,tail='',lim){
-  if(!A.length)return tail&&`<ul class="kns">${tail}</ul>`;const n=Math.max(pg.st[key]||lim||kn0(A),A.findIndex(x=>x.k===pg.st.kx)+1),z=A.slice(n),m=z.length>40?30:z.length;
-  return`<ul class="kns">${A.slice(0,n).map(x=>knRow(x,typeof o==='function'?o(x):o)).join('')}${tail}</ul>${z.length?`<button class="lk mr" data-a="st" data-k="${key}" data-v="${n+m}">再看 ${m} 條${m<z.length?`（還有 ${z.length} 條）`:z.every(x=>x.e<2)?'（各考過 1 場）':''}</button>`:''}`;
+// 先列幾條：考過兩場以上的最多 12 條，不滿 6 條就用考過一場的補滿，再對齊到整組
+const kn0=A=>knCut(A,Math.min(A.length,Math.max(6,Math.min(12,A.filter(x=>x.e>1).length))));
+function knList(A,key,o,me,tail='',lim){
+  if(!A.length)return tail&&`<ul class="kns">${tail}</ul>`;let n=pg.st[key]||(lim?knCut(A,lim):kn0(A));const i=A.findIndex(x=>x.k===pg.st.kx)+1;if(i>n)n=knCut(A,i,i);
+  const z=A.slice(n),t=z.length>40?knCut(A,n+30,n):A.length;
+  return`<ul class="kns">${knRows(A,n,o,me)}${tail}</ul>${z.length?`<button class="lk mr" data-a="st" data-k="${key}" data-v="${t}">再看 ${t-n} 條${t<A.length?`（還有 ${z.length} 條）`:z.every(x=>x.e<2)?'（各考過 1 場）':''}</button>`:''}`;
 }
 /* 這條知識是不是在講這一頁：主要在考它的題目過半屬於這一頁；不到一半時，句子或考點名稱要提到這個單元（或它底下的單元）。
    藥物頁只看句子有沒有提到這個藥。其餘是同一批考題剛好考到的，另外列一組，不混在重點裡 */
@@ -905,12 +927,12 @@ function nearBy(d,all,ts){
 }
 const subsOf=x=>SUB.filter(s=>x.L.some(r=>r.s===s[0])).map(s=>s[1]).join('、');
 /* a 對照過教材的知識、b 還沒有教材整理的科目反覆考的考點、c 同一批考題還考到的、pl 藥物條目裡沒有對到知識點的重點；
-   one 這一頁只有一科時的科名；add 各條知識展開後的補充 */
-function keySec(a,b,c,pl,one='',add){
+   one 這一頁只有一科時的科名；add 各條知識展開後的補充；me 這一頁自己的名稱與單元，同名的組不寫小標題 */
+function keySec(a,b,c,pl,one='',add,me){
   const tail=pl.map(x=>`<li class="kn pl"><div class="kn1"><div class="kt"><p>${x}</p></div></div></li>`).join(''),top=a.length||pl.length;
   const bs=SUB.filter(s=>b.some(y=>y.main.some(r=>r.s===s[0]))).map(s=>s[1]),sm=y=>{const z=subsOf(y);return z===one||bs.length<2&&z===bs[0]?{}:{sm:z}},row=y=>y.c?{full:1}:sm(y);
-  const h=knList(a,'ka',{full:1,add},tail)+(b.length?`${top?`<h3>${bs.length>3?'其他科':bs.join('、')}反覆考的考點</h3>`:''}${knList(b,'kb',sm,'',top?6:undefined)}`:'')+(c.length?`${top||b.length?'<h3>同一批考題還考到</h3>':''}${knList(c,'kc',row,'',top||b.length?3:undefined)}`:'');
-  return ksec('key',top?'國考必讀重點':'反覆考的考點',h&&h+det('knh','次數怎麼算的',`<p class="note">${KNH}${c.length?'「同一批考題還考到」是同時考了別的主題的知識。':''}題數是歷年統計，不代表下次一定會考。</p>`,'how'));
+  const h=knList(a,'ka',{full:1,add},me,tail)+(b.length?`${top?`<h3>${bs.length>3?'其他科':bs.join('、')}反覆考的考點</h3>`:''}${knList(b,'kb',sm,me,'',top?6:undefined)}`:'')+(c.length?`${top||b.length?'<h3>同一批考題還考到</h3>':''}${knList(c,'kc',row,me,'',top||b.length?3:undefined)}`:'');
+  return ksec('key',top?'國考必讀重點':'反覆考的考點',h&&h+det('knh','次數怎麼算的',`<p class="note">${KNH}${KGH}${c.length?'「同一批考題還考到」是同時考了別的主題的知識。':''}題數是歷年統計，不代表下次一定會考。</p>`,'how'));
 }
 /* 上方已經寫出的句子，下面不再換句話說一次。比對時中文兩個字以上相連、英文整個字相同才算。每個分句都符合才省略：
    七成以上寫在同一句裡（講的是同一件事）、這一頁寫出的內容合起來涵蓋八成五以上，而且沒有多出英文、數字或「不是……」。
@@ -1413,13 +1435,13 @@ function knPool(){
 }
 const kScore=x=>x.c?[2,0,1,3][kpLevel(KPI[x.c]).lv]:x.main.some(r=>get('ans',r.i)?.k===false)?0:x.main.every(r=>get('ans',r.i))?3:2;   // 尚未熟悉：答錯、還不穩、沒做過、掌握
 function vKp(s){
-  const L=S.learn,sc=L.sc,tox=!sc&&L.kch==='tox',so=L.kso,kbv=hasKB(s);if(tox&&!kbOr(s,again('learn')))return wait('重點觀念載入中');if(!tox&&!sc&&kbv&&!KB[s])loadKB(s).then(again('learn'),()=>{});
-  const P=knPool(),V=new Map(P.map(x=>[x,so==='up'?-e5of(x):so==='weak'?kScore(x):so==='toc'?topIx(x.L[0].t):0])),A=[...P].sort((a,b)=>V.get(a)-V.get(b)||b.e-a.e||b.L.length-a.L.length||byNew(a.L[0],b.L[0])),lim=pg.st.n||30;
+  const L=S.learn,sc=L.sc,tox=!sc&&L.kch==='tox',so=L.kso,kbv=hasKB(s);if(tox&&!kbOr(s,again('learn')))return wait('重點觀念載入中');if(!tox&&!kbNeed(sc?SUB.map(x=>x[0]).filter(hasKB):kbv?[s]:[]))return wait('重點觀念載入中');   // 主題寫在教材資料裡，先載好才不會排了又換
+  const P=knPool(),V=new Map(P.map(x=>[x,so==='up'?-e5of(x):so==='weak'?kScore(x):so==='toc'?topIx(x.L[0].t):0])),A0=[...P].sort((a,b)=>V.get(a)-V.get(b)||b.e-a.e||b.L.length-a.L.length||byNew(a.L[0],b.L[0])),gr=so==='e'||so==='up',A=gr?knGroup(A0):A0.map(x=>(x.g='',x)),lim=pg.st.n||knCut(A,30),nx=knCut(A,lim+60,lim);
   const chs=chapsOf(s).filter(c=>tc(c.id).n),tc1=toxCh(s);
   return`<div class="fr">${sc?'':fselL('kch','章節',[['','全部章節'],...chs.map(c=>[c.id,c.name]),...tc1&&kbv?[['tox',noNo(tc1.name)+'（含其他章節）']]:[]],L.kch,!!L.kch)}${fselL('kso','排序',KSO,so)}${fselL('sc','範圍',[['','只看'+SN[s][1]],['all','六科綜合'],['cross','跨科知識']],sc,!!sc)}</div>
   ${tox?toxHead(s,A.length):`<div class="fr"><p class="cnt"><b>${nf(A.length)}</b> 條${sc==='cross'?'兩科以上都考過的知識':'考過兩場以上的知識'}</p><span class="gap"></span>${yrBtn()}</div>`}
-  ${A.length?`<ul class="kns">${A.slice(0,lim).map(x=>knRow(x,{n:x.e?`考過 ${x.e} 場${so==='up'&&e5of(x)?`・近 5 年 ${e5of(x)} 場`:''}`:'',sm:sc?`${subsOf(x)}　${cmpTx(TOP[x.L[0].t].name)}`:cmpTx(TOP[x.L[0].t].name)})).join('')}</ul>${A.length>lim?`<button class="btn wide" data-a="st" data-k="n" data-v="${lim+60}">再顯示 ${Math.min(60,A.length-lim)} 條</button>`:''}`:empty('這個範圍沒有考過兩場以上的知識。')}
-  ${how([KNH.replace(/；「相關幾題」[^。]*。/,'。'),'展開後會列出其他也用得到這一條的題目。基準題：同一個考點裡拿來比對的那一題；原題重複：題幹、選項和圖都相同；小改：只動了少量文字或選項順序；換問法：同一個知識，問法不同；正反互換：正向題和反向題互換。',kbv||sc?'圓點是你的掌握度：不熟＝有題目上次答錯；還不穩＝答對了，但還沒標過「真的懂」或只答對一次；掌握＝至少答對兩次、沒有答錯，而且標過「真的懂」。目前只有對照過教材的科目有掌握度。':'','題數是歷年統計，不代表下次一定會考。'])}`;
+  ${A.length?`<ul class="kns">${knRows(A,lim,x=>({n:x.e?`考過 ${x.e} 場${so==='up'&&e5of(x)?`・近 5 年 ${e5of(x)} 場`:''}`:'',sm:sc?`${subsOf(x)}　${cmpTx(TOP[x.L[0].t].name)}`:cmpTx(TOP[x.L[0].t].name)}))}</ul>${A.length>lim?`<button class="btn wide" data-a="st" data-k="n" data-v="${nx}">再顯示 ${nx-lim} 條</button>`:''}`:empty('這個範圍沒有考過兩場以上的知識。')}
+  ${how([KNH.replace(/；「相關幾題」[^。]*。/,'。')+(gr?KGH:''),'展開後會列出其他也用得到這一條的題目。基準題：同一個考點裡拿來比對的那一題；原題重複：題幹、選項和圖都相同；小改：只動了少量文字或選項順序；換問法：同一個知識，問法不同；正反互換：正向題和反向題互換。',kbv||sc?'圓點是你的掌握度：不熟＝有題目上次答錯；還不穩＝答對了，但還沒標過「真的懂」或只答對一次；掌握＝至少答對兩次、沒有答錯，而且標過「真的懂」。目前只有對照過教材的科目有掌握度。':'','題數是歷年統計，不代表下次一定會考。'])}`;
 }
 /* ── 中毒與解毒：跨章的分類 ──
    題目列上的 tx 是它在這個分類的組別（組名在 data/kb-<科>.json 的 tox.g）。成員是毒理那一章的題目，加上其他章節實際在考中毒、
@@ -1511,7 +1533,7 @@ const kbNeed=(ss,rx)=>{const L=ss.filter(s=>!KB[s]&&!kbBad[s]).map(s=>loadKB(s).
 function kTab(c){
   const{id,d,ts,all}=c,one=ts.length===1,s=ts.length?TOP[ts[0]].s:'',kb0=!!s&&hasKB(s),ss=new Set(all.filter(r=>r.kp).map(r=>r.s)),us=SUB.filter(x=>all.some(r=>r.s===x[0]));if(kb0)ss.add(s);if(d?.kb)ss.add('pharm');
   if(!kbNeed([...ss],d?.kb))return wait('重點內容載入中');
-  const kb=kb0?KB[s]:null,rx=d?.kb?RXD?.[d.id]:null,A=knFor(all,kb0?ts:[]),near=nearBy(d,all,ts),N=A.filter(x=>near(x)||own(x,rx)),K=A.filter(x=>x.c),a0=N.filter(x=>x.c),a=knGroup(a0),top=kpT(a.slice(0,kn0(a)));
+  const kb=kb0?KB[s]:null,rx=d?.kb?RXD?.[d.id]:null,A=knFor(all,kb0?ts:[]),near=nearBy(d,all,ts),N0=A.filter(x=>near(x)||own(x,rx)),gs=new Set(N0.map(kgOf)),N=A.filter(x=>N0.includes(x)||gs.has(kgOf(x)||0)),K=A.filter(x=>x.c),a0=N.filter(x=>x.c),a=knGroup(a0),top=kpT(a.slice(0,kn0(a)));
   const G=one&&kb?.guide[ts[0]],sum=(G?.sum||[]).filter(x=>!said(top,x)),pl=[],add={};
   // 藥物條目的重點：和某一條知識講同一件事、只多一點細節的，放進那一條展開後的「補充」，不另外列一次；「同樣的……」跟著上一句走
   if(rx){const T=kpT(K),bk=RXF.flatMap(([k])=>rx[k]||[]),re=reOf([d.id]);let y;for(const x of rx.pearls||[])if(!said(T,x,bk)){
@@ -1528,7 +1550,7 @@ function kTab(c){
   const conf=(T.length?cmpList(ts.length>1&&!pg.st.mt?T.slice(0,6):T,ts.length>1?2:1,d,ts.length>1?0:one?3:1,one?ts[0]:'')+(ts.length>1&&T.length>6&&!pg.st.mt?`<button class="lk mr" data-a="st" data-k="mt" data-v="1">看全部 ${T.length} 張比較表</button>`:''):'')+(cf?`<dl class="rel">${cf}</dl>`:'')+(P.length?pairList(P,d.id):'');
   const nx=ts.length&&id!==d?.id?nextCh(id):'',bad=[...ss].some(x=>kbBad[x])||d?.kb&&kbBad.rx;
   return(bad?'<p class="tipb">教材資料沒有載入成功，先列出其他內容。<button class="lk" data-a="retry">再試一次</button></p>':'')+kgrid(
-    keySec(a,knGroup(N.filter(x=>!x.c)),knGroup(A.filter(x=>!N.includes(x))),pl,us.length===1?us[0][1]:'',add)+ksec('full',one||d?'完整觀念':'單元導覽',full)+ksec('conf','易混淆比較',conf),
+    keySec(a,knGroup(N.filter(x=>!x.c)),knGroup(A.filter(x=>!N.includes(x))),pl,us.length===1?us[0][1]:'',add,[...d?[d.id,uname(d.id).toLowerCase()]:[],...ts.length&&node(id)?[noNo(node(id).name).toLowerCase()]:[]])+ksec('full',one||d?'完整觀念':'單元導覽',full)+ksec('conf','易混淆比較',conf),
     (d?relSec(d,all,P.flatMap(x=>[x.a,x.b]),id===d.id?'':ts[0],one):topRel(id,all))+(kb?bookSec(s,one?ts[0]:id,ts,Object.keys(kb.q).filter(i=>BY[i]&&inY(BY[i])&&ts.includes((BY[i].b||BY[i]).t))):d?unitBooks(d,all,rx):'')+(d&&id===d.id?nameSec(d):''),
     falseList(all)+freqSec({by:c.by,q:c.q,all,core:c.core,how:c.how||[]})+(d&&id===d.id?unitTools(d):'')+doneRow(id)+nx);
 }
@@ -2640,7 +2662,7 @@ window.claude?.hot?.snapshot?.(()=>({S,live,y:scrollY}));
 async function start(d){
   if(d?.S?.v===S.v)S={...S,...d.S};if(d)Object.assign(live,d.live||{});
   try{
-    const[m,i,x,g]=await Promise.all([load('meta'),load('index'),load('diseases'),load('img').catch(()=>({}))]);IMG=g;setup(m,i,x);applyOv();
+    const[m,i,x,g,w]=await Promise.all([load('meta'),load('index'),load('diseases'),load('img').catch(()=>({})),load('kg').catch(()=>({}))]);IMG=g;kgSet(w);setup(m,i,x);applyOv();
     // 重新整理後回到原來的位置
     try{const o=JSON.parse(sessionStorage.getItem('vet:nav')||'null'),p=o?.pgs.find(p=>p.k===o.k),h=cleanH(location.hash.slice(1));if(p&&p.h===h&&Date.now()-o.at<432e5){seq=o.seq;ln=o.ln;for(const q of o.pgs)PGS.set(q.k,/^(top|stats)$/.test(q.sec)?{...q,sec:'learn'}:q);trail=[p.k];try{history.replaceState({k:p.k},'')}catch{}pg={k:-1,h:null,st:{},op:{}}}}catch{}
     foot();onHash();if(d?.y)scrollTo(0,d.y);

@@ -8,7 +8,7 @@ const LET=['A','B','C','D','E'];
 // 各科章節依據的書；沒有指定課本的三科照實寫明。OVV：換過大綱的科目，版本較舊的「改分類」指的是舊主題，不再套用
 const BOOK={path:['Pathologic Basis of Veterinary Disease','Zachary 編，第 7 版，2022','章次依這本書的目錄，章內細項為自行整理。「教材目錄」可以改看原文書、《家畜病理學》上下冊與李崇道《獸醫病理學》各自的目錄與頁碼。'],
   pharm:['Handbook of Veterinary Pharmacology','Hsu 編，第一版，2008','章次依這本書的目錄，章內細項為自行整理；「中毒與解毒」「維生素與礦物質」兩章是原書目錄沒有的。「教材目錄」可以改看《獸醫藥理學手冊》第二版的目錄與頁碼，那是藥理解析優先引用的主要教材。'],
-  lab:['獸醫實驗診斷學提要','修增第六版','章、節、項都依這本書的目錄。'],med:['','','沒有指定課本，章節依一般普通疾病學教科書的架構整理。'],inf:['','','沒有指定課本，章節依一般傳染病學教科書的架構整理。'],ph:['','','沒有指定課本，章節依一般公共衛生學教科書的架構整理。']};
+  lab:['獸醫實驗診斷學提要','修增第六版','章、節、項都依這本書的目錄。「教材目錄」可以改看這本書各章、節、項的印刷頁碼。解析另外引用複習筆記《流汗實診》與原文書 BSAVA Manual of Canine and Feline Clinical Pathology 第三版，這兩份不另外提供目錄。'],med:['','','沒有指定課本，章節依一般普通疾病學教科書的架構整理。'],inf:['','','沒有指定課本，章節依一般傳染病學教科書的架構整理。'],ph:['','','沒有指定課本，章節依一般公共衛生學教科書的架構整理。']};
 const OVV={path:2,pharm:2,lab:3};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('vet:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('vet:'+k,JSON.stringify(v));return true}catch{return false}},del(k){try{localStorage.removeItem('vet:'+k)}catch{}}};
 // 題目與單元的關聯層級；M 是舊標記的「提及」（只出現在其他選項），還沒分級
@@ -588,15 +588,21 @@ const again=b=>()=>{if(pg.b===b&&!busyEdit())render(true)};
 // 連續的頁碼寫成範圍
 const rng=a=>{const o=[];for(const n of[...new Set(a)].sort((x,y)=>x-y)){const l=o.at(-1);if(l&&l[1]===n-1)l[1]=n;else o.push([n,n])}return o.map(([x,y])=>x===y?x:x+'–'+y).join('、')};
 const bkPP=(b,p)=>{for(const[a,z,n]of b.pp)if(p>=a&&p<=z)return n+p-a;return b.px?.[p]??null};
-// 畫面上只顯示印刷頁碼；PDF 頁只是資料裡的內部索引。對不到印刷頁碼時顯示章，不拿 PDF 頁碼充數
-const ppText=(b,ps)=>{const a=[...new Set(ps.map(p=>bkPP(b,p)).filter(x=>x!=null))],m=a.filter(x=>typeof x==='number'),e=a.filter(x=>typeof x!=='number');return a.length?(a.length>1?'pp.\u00a0':'p.\u00a0')+[...m.length?[rng(m)]:[],...e].join('、'):''};
+// 畫面上只顯示印刷頁碼（books[].pg 為 dual 的筆記類教材例外，見下面的 dualPP）；PDF 頁只是資料裡的內部索引。對不到印刷頁碼時顯示章，不拿 PDF 頁碼充數。
+// 例外是筆記類教材（資料裡 pg 是 dual，例如《流汗實診》）：原始頁碼不連續、插進去的補充頁沒有頁碼，所以同時寫出頁面上的原始頁碼與檔案頁序，
+// 沒有原始頁碼的頁只寫檔案頁序。原始頁碼和檔案頁序都連續才併成範圍；不替沒有頁碼的頁推算頁碼，原始頁碼重複的頁各自保留檔案頁序。
+// 會把檔案頁序顯示出來的程式只有標了 dualpg 的這幾行（發布前檢查會核對）。\u2060 是不換行的接合符號，讓「p.83（PDF 107）」不被拆開
+const dualPP=(b,ps)=>{const R=[];for(const p of[...new Set(ps)].sort((x,y)=>x-y)){const n=bkPP(b,p),l=R.at(-1);if(l&&l.z===p-1&&(n==null?l.n==null:typeof n==='number'&&typeof l.n==='number'&&l.n+(p-l.a)===n))l.z=p;else R.push({a:p,z:p,n})}
+  const rg=(x,y)=>x===y?x:`${x}–\u2060${y}`;return R.map(r=>{const f=`PDF\u00a0${rg(r.a,r.z)}`;/*dualpg*/return r.n==null?f:`${r.z>r.a?'pp.':'p.'}${typeof r.n==='number'?rg(r.n,r.n+r.z-r.a):r.n}\u2060（${f}）`}).join('、')};
+const dualEx=['p.83\u2060（PDF\u00a0107）','PDF\u00a0108'];/*dualpg：資料來源頁說明用的示範寫法*/
+const ppText=(b,ps)=>{if(b.pg==='dual')return dualPP(b,ps);const a=[...new Set(ps.map(p=>bkPP(b,p)).filter(x=>x!=null))],m=a.filter(x=>typeof x==='number'),e=a.filter(x=>typeof x!=='number');return a.length?(a.length>1?'pp.\u00a0':'p.\u00a0')+[...m.length?[rng(m)]:[],...e].join('、'):''};
 const bkCh=(b,p)=>b.ch.find(c=>p>=c.a&&p<=c.b);
 // 不叫「第 N 章」的章（導論、附錄）在資料裡有 l
 const chNo=c=>c.l||`第 ${c.n} 章`,chTitle=c=>c.l?c.z||c.t:`第 ${c.n} 章 ${c.z||c.t}`;
 // 頁碼按鈕用的短書名；完整書名與版次在詳細教材依據和資料來源頁
-const BSN={zach7en:'原文7版',hung1zh:'家畜上',hung2zh:'家畜下',leezh:'李崇道',hsu1en:'英文手冊1版',hsu2zh:'藥理手冊',riv10en:'VPT 10版'},pgShort=(b,t)=>`${BSN[b.id]||E(b.s)} ${t.replace(/^(pp?\.)\u00a0/,'$1')}`;
+const BSN={zach7en:'原文7版',hung1zh:'家畜上',hung2zh:'家畜下',leezh:'李崇道',hsu1en:'英文手冊1版',hsu2zh:'藥理手冊',riv10en:'VPT 10版'},pgShort=(b,t)=>`${BSN[b.id]||E(b.s)} ${t.replace(/(^|、)(pp?\.)\u00a0/g,'$1$2')}`;
 const pgText=(b,ps)=>ppText(b,ps)||(c=>c?chNo(c):'附錄')(bkCh(b,ps[0]));
-const chPages=(b,c)=>{const x=bkPP(b,c.a),y=bkPP(b,c.b);return x!=null&&y!=null?`pp.\u00a0${x}–${y}`:''};
+const chPages=(b,c)=>{if(b.pg==='dual')return`PDF\u00a0${c.a}–\u2060${c.b}`;/*dualpg*/const x=bkPP(b,c.a),y=bkPP(b,c.b);return x!=null&&y!=null?`pp.\u00a0${x}–${y}`:''};
 /* 每本書各自的對照表：cq 章→題、sq 章.節→題、pq 頁→題、lq 只能依主題歸章（還沒有頁碼）的題。
    一題在一本書裡只歸一章：有頁碼就看最直接的那筆引用落在哪一章，沒有就依主題對應的章。
    依主題歸章只用在藥理（每一題都查過主教材，沒有頁碼的題也要能從目錄找到）；病理有四本書，沒有引用到的書就不列這一題。
@@ -633,7 +639,7 @@ function kpLevel(qs){
 }
 const dot=lv=>`<i class="kxml kxm-${MLV[lv][0]}" title="${MLV[lv][1]}"></i>`;
 const rateRow=(i,a)=>BY[i].kv&&a?.k?`<p class="kxsr" role="group" aria-label="這一題的掌握程度"><span>這題你</span>${RATE.map(([k,t,w])=>`<button data-a="rate" data-v="${k}" aria-pressed="${a.m===k}" title="${w}">${t}</button>`).join('')}</p>`:'';
-const pgChips=(kb,refs)=>refs.map(x=>{const b=kb.books[x[0]];return`<span class="kxpg">${pgShort(b,pgText(b,x.slice(1)))}</span>`}).join('');
+const pgChips=(kb,refs)=>refs.map(x=>{const b=kb.books[x[0]];return`<span class="kxpg${b.pg?' dl':''}">${pgShort(b,pgText(b,x.slice(1)))}</span>`}).join('');
 // 主要在考同一個知識點（或同一個考點）的其他題目，不含這一題；和「同考點共 N 題」是同一份分組
 const mates=r=>(RK[r.k]||[]).filter(y=>y.i!==r.i);
 /* 答錯，或答對但標了不穩時的摘要：選了什麼、正確答案、一條核心知識、主要頁碼、同考點的其他題。
@@ -656,8 +662,8 @@ const ansL=q=>q.a==='*'?'一律給分':[...q.a].join('、')+(q.a.length>1?'（�
 const bkPr=kb=>x=>kb.books[x[0]].pr??0;
 function mainPg(r,x,kb){
   const R=x.r||[],X=x.x||[],rk={p:0,r:1,c:2},zh=bkPr(kb),G=new Map;R.forEach((v,n)=>{if(!v[5]&&!(rk[G.get(v[0])?.[0][3]]<=rk[v[3]]))G.set(v[0],[v,n])});
-  const C=[...G.values()].sort((a,b)=>rk[a[0][3]]-rk[b[0][3]]||zh(a[0])-zh(b[0])),dir=C[0]?.[0][3]==='p',bt=(n,t,w='')=>`<button class="kxpg" data-a="kref" data-v="${n}" title="看這一筆的詳細依據">${t}${w?`<small>${w}</small>`:''}</button>`;
-  const ch=C.map(([v,n])=>{const b=kb.books[v[0]],c=v[3]==='c'&&bkCh(b,v[1][0]);return bt(n,pgShort(b,c?chNo(c):pgText(b,v[1])),{r:'部分支持',c:'僅確認章節'}[v[3]])}).join('')+(X.length&&!dir?bt('x','外部資料',X.length+' 筆'+(!R.length&&r.kv==='e'?'，部分支持':'')):'')+(!C.length&&!X.length&&R.length?bt('','詳細依據'):'');
+  const C=[...G.values()].sort((a,b)=>rk[a[0][3]]-rk[b[0][3]]||zh(a[0])-zh(b[0])),dir=C[0]?.[0][3]==='p',bt=(n,t,w='',c='')=>`<button class="kxpg${c}" data-a="kref" data-v="${n}" title="看這一筆的詳細依據">${t}${w?`<small>${w}</small>`:''}</button>`;
+  const ch=C.map(([v,n])=>{const b=kb.books[v[0]],c=v[3]==='c'&&bkCh(b,v[1][0]);return bt(n,pgShort(b,c?chNo(c):pgText(b,v[1])),{r:'部分支持',c:'僅確認章節'}[v[3]],b.pg?' dl':'')}).join('')+(X.length&&!dir?bt('x','外部資料',X.length+' 筆'+(!R.length&&r.kv==='e'?'，部分支持':'')):'')+(!C.length&&!X.length&&R.length?bt('','詳細依據'):'');
   const w=C.length?'':R.length?'無直接教材依據':X.length?'無教材頁碼':'未找到可靠出處',st=/[ve]/.test(r.kv)?KST[r.kv][0]:'';
   return`<p class="kxm">${w?`<span>${w}</span>`:''}${ch}${st?`<span class="kxst kxs-${KST[r.kv][1]}" title="${KSW[r.kv]}">${st}</span>`:''}</p>`;
 }
@@ -675,14 +681,14 @@ function mainPg(r,x,kb){
    只用來判斷其他選項的引用（第 6 欄是 1）不另外加標籤：摘要照列在後面，頁碼跟在那一句後面，不併進書名那一行，才不會看起來像是支持官方答案。
    第 7 欄（病理）：f 圖表編號、n 題目敘述與教材高度吻合（text 正文、table 表格、figure 圖說）、g 考題附圖與教材圖片的比對（s 同一張、m 相似）。
    「高度吻合」「相同圖片」只是比對結果，不表示題目出自這本書；手上的原文書版次也可能和命題當時不同。藥理照 pr 把《獸醫藥理學手冊》排前面，其他科照引用的順序。 */
-const NRT={text:'正文高度吻合',table:'表格高度吻合',figure:'圖說高度吻合'},IMT={s:'相同圖片',m:'相似病變圖（非原圖）'};
+const NRT={text:'正文高度吻合',table:'表格高度吻合',figure:'圖說高度吻合'},IMT={s:'相同圖片',m:'相似病變圖（非原圖）'},NKT={B:'手寫補充',C:'補充筆記'};   // NKT：筆記類教材的引用（第 7 欄的 k）。B 是寫在原頁上的手寫，C 是後來插進去、沒有頁碼的補充頁
 function refBooks(kb,refs){
   const G=new Map;for(const r of refs)(G.get(r[0])||G.set(r[0],[]).get(r[0])).push(r);
   const zh=bkPr(kb),at=X=>` data-r="${X.map(r=>refs.indexOf(r)).join(' ')}"`;
   return[...G].sort((x,y)=>zh(x)-zh(y)).map(([bi,L])=>{
     const b=kb.books[bi],A=L.filter(r=>!r[5]),O=L.filter(r=>r[5]),pp=X=>ppText(b,X.filter(r=>r[3]!=='c').flatMap(r=>r[1])),chs=[...new Set(L.map(r=>{const c=bkCh(b,r[1][0]);return c?chTitle(c):'附錄'}))];
-    const rows=(X,own)=>{const M=new Map;for(const r of X)if(r[4])(M.get(r[4])||M.set(r[4],[]).get(r[4])).push(r);return[...M].map(([t,rs])=>{const r=rs[0],x=r[6]||{},p=own||x.f?pp(rs):'';return`<li${own?' class="o"':''}${at(rs)}>${x.f?`<b class="kxfg" lang="en">${E(x.f)}</b>`:''}${E(t)}${r[3]==='r'?'<small class="keepw">部分支持</small>':r[3]==='c'?`<small>僅確認章節${r[2]?'：'+E(r[2]):''}</small>`:''}${p?`<small>${p}</small>`:''}${x.g||x.n?`<em class="kxnr">${[IMT[x.g],NRT[x.n]].filter(Boolean).join('；')}</em>`:''}</li>`}).join('')},li=rows(A)+rows(O,1);
-    return`<div class="kxb"${at(L)}><p class="kxb1"><b lang="${b.lang==='en'?'en':'zh'}">${E(b.t)}</b><span>${E(b.ed)}</span>${pp(A)?`<em>${pp(A)}</em>`:''}</p><p class="kxb2">${chs.map(cmpTx).join('、')}</p>${li?`<ul>${li}</ul>`:''}</div>`}).join('');
+    const rows=(X,own)=>{const M=new Map;for(const r of X)if(r[4])(M.get(r[4])||M.set(r[4],[]).get(r[4])).push(r);return[...M].map(([t,rs])=>{const r=rs[0],x=r[6]||{},p=own||x.f?pp(rs):'';return`<li${own?' class="o"':''}${at(rs)}>${x.f?`<b class="kxfg" lang="en">${E(x.f)}</b>`:''}${E(t)}${r[3]==='r'?'<small class="keepw">部分支持</small>':r[3]==='c'?`<small>僅確認章節${r[2]?'：'+E(r[2]):''}</small>`:''}${NKT[x.k]?`<small class="keepw">${NKT[x.k]}</small>`:''}${p?`<small>${p}</small>`:''}${x.g||x.n?`<em class="kxnr">${[IMT[x.g],NRT[x.n]].filter(Boolean).join('；')}</em>`:''}</li>`}).join('')},li=rows(A)+rows(O,1);
+    return`<div class="kxb"${at(L)}><p class="kxb1"><b lang="${b.lang==='en'?'en':'zh'}">${E(b.t)}</b><span>${E(b.ed||b.lb||'')}</span>${pp(A)?`<em>${pp(A)}</em>`:''}</p><p class="kxb2">${chs.map(cmpTx).join('、')}</p>${li?`<ul>${li}</ul>`:''}</div>`}).join('');
 }
 // 外部資料：來源名稱就是連結；只讀到摘要的另外標明
 const extList=X=>`<ul class="kxe">${X.map(([n,y,u,s])=>{const ab=/^只讀摘要[:：]\s*/.test(s||'');return`<li><p><a href="${E(u)}" target="_blank" rel="noopener noreferrer">${E(n)}</a>${y&&!String(n).includes(String(y))?`<span>${E(y)}</span>`:''}${ab?'<em>僅讀摘要</em>':''}</p>${s?`<p>${E(ab?s.replace(/^只讀摘要[:：]\s*/,''):s)}</p>`:''}</li>`}).join('')}</ul>`;
@@ -745,7 +751,8 @@ function kbPanel(r,q,o){
    VPT 第十版與英文第一版手冊只供查證與引用，不提供目錄。其他科用書碼。
    選擇記在 S.learn.bvs[科]；舊版各科共用的 S.learn.bv（u／en／zh／書碼）只當第一次的預設：藥理的 en 一律改成 zh，不適用的代號回到預設 */
 const BKV={pharm:[['zh','獸醫藥理學手冊','藥理手冊'],['u','統整目錄','統整']],
-  path:[['u','統整目錄','統整'],['zach7en','原文書第七版','原文書'],['hung1zh','家畜病理學上冊','家畜上'],['hung2zh','家畜病理學下冊','家畜下'],['leezh','李崇道','李崇道']]};
+  path:[['u','統整目錄','統整'],['zach7en','原文書第七版','原文書'],['hung1zh','家畜病理學上冊','家畜上'],['hung2zh','家畜病理學下冊','家畜下'],['leezh','李崇道','李崇道']],
+  lab:[['u','統整目錄','統整'],['tiyao6zh','獸醫實驗診斷學提要','實診提要']]};
 const bvOf=s=>{if(!hasKB(s)||!BKV[s])return'u';const ok=v=>BKV[s].some(x=>x[0]===v);let v=(S.learn.bvs||{})[s]??S.learn.bv;if(s==='pharm'&&v==='en')v='zh';if(!ok(v))v=s==='pharm'?'zh':'u';if(v!=='u'&&KB[s]&&!bkOf(s,v))v='u';return v};
 const bkOf=(s,v)=>KB[s]?.books.find(b=>(b.id===v||b.lang===v)&&b.toc!==0);
 const tocView=s=>{const v=bvOf(s);return v==='u'?tocHTML(s):bookToc(s,v)};
@@ -961,7 +968,7 @@ const cmpTx=s=>emW(s)<=6?keepw(E(s)):E(s).replace(/第 (?=\d)/g,'第\u00a0').rep
 // 切出來的幾段合起來如果是各科「英文名詞對照」裡的名詞（ZHN，載入教材資料時收集）就算一個詞。
 // 內建斷詞不認得的名詞會散成單字：後綴與方位字併到前一個詞，相鄰的單字合成一個詞，剩下的單字併到後面的詞；虛字兩邊可以換行。
 // 不支援斷詞的舊瀏覽器照原本的方式換行
-const ZHW=`腫瘤 腫塊 間質 間隔 中膜 內膜 外膜 內質網 細胞外液 層狀 管腔 賽托利 纖維素原 打了就跑 巨環內酯 頭孢菌素 糖皮質素 竇狀隙 紅球菌 牛乳突瘤 乳突瘤 梭狀桿菌 棒狀桿菌 放線桿菌 曼氏桿菌 巴氏桿菌 綠膿桿菌 分枝桿菌 嗜血桿菌 假單胞菌 麥角固醇 肥大細胞 中毒症 低蛋白血症 血紅素血症 第一世代 肛門囊 頂漿腺 泛白血球 分裂像 有絲分裂相 蛋白聚醣 亨利氏環 上行支 上升支 一個月 粒線體 球蟲 心絲蟲 微絲蟲 孢子絲菌 新孢子蟲症 新孢子蟲 組織漿菌病 有鉤絛蟲 無鉤絛蟲 有鉤囊蟲 無鉤囊蟲 團塊 乙醯膽鹼 蕈毒鹼 血漿素原 體循環 椎間盤 吻合枝 超氧歧化酶 髓過氧化酶 碳酸酐酶 到場 類上皮細胞 腦脊髓炎 腦脊髓膜 非化膿性 米格魯犬 北京犬 喜樂蒂 阿比西尼亞貓 神經膠 神經元 神經源性 神經纖維網 中隔 型別 蜘蛛膜下腔 室管膜 管膜細胞 腔室 啟動子 軟組織 組織學 永久齒 萌出 代用乳 生長豬 腺泡 食因性 副傷寒 白堊色 層板小體 巨細胞 產毒性 鼻中隔 心室中隔 三酸甘油脂 主動脈弓 主動脈 甲基紫 格拉氏病 愛迪生氏病 反芻獸 皮質醇 醛固酮 多系 共濟失調 缺水 關節面 骨軟骨症 肌質 肌凝蛋白 肌動蛋白 菸鹼酸 自由基 續發 繼發 副痘病毒屬 痘病毒 病毒屬 擴及 金絲桃素 附著處 精細胞 公羊 精子團 外包 鞘膜腔 眼瞼腺 瞼板腺 致效劑 超長效 睫狀肌 蹄葉炎 脂溶性 去極化 類鴉片 解充血 顱內壓 眼內壓 內臟痛 非選擇性 雄性激素 抗黴菌藥 第一代 第二代 第三代 第四代 對位 重症 四級銨 天門冬醯胺 病畜 葡萄糖醛酸 動物用 氯酸根 螯合 外陰陰道炎 內生真菌 牛毛草 癌前 自然孔 瘤胃 庫欣氏 有機磷(?!酸) 亨利環 抗球蟲藥 外用藥 卡里西病毒 塞內卡病毒 泰國蝦 曲狀桿菌 流行病學 皮膚學 血液學 細胞學(?!習) 診斷學 感受器 接受器(?!官) 前胃 第四胃 巨環內脂 抗血清素 抗溶纖維蛋白 抗病毒藥 抗膽素性 李斯特菌 李司特桿菌 細胞毒藥物 細胞毒抗生素 腸毒血症 腸毒症(?!候) 非典型 非感染性 副結核 內寄生蟲 外寄生蟲 接觸傳染性 腫頭症 局部用藥物 生物鹼 那加那病 拉克羅斯 尾動幼蟲 囊尾幼蟲 鉤介幼蟲 兒茶酚胺 異常產(?![生物]) 長期在胎 小葉中心性 趾皮炎 血小板數(?![目量]) 伏馬毒素 嗜中性球 嗜酸性球 嗜鹼性球 耳聽道 波多馬克 副流行性感冒 心律失常 檢驗局 檢驗室 食道溝 外分泌 胸膜腔 胺基丁酸 腦下垂體 前葉 後葉 蹄叉 鏡檢法 牛結節疹 副中腎管 血氧分壓 毛母細胞瘤 配醣體 烷化基 脂肪肝 內部膜囊 胞漿素原 單端孢黴 內醯胺 腎膨結線蟲 皮質酮 雄性素 奧耶斯基氏病 滑液囊 毛滴蟲 博德氏菌症 棒狀桿菌症 大腸桿菌症 葡萄酸鋅 鉤端螺旋體 小病毒 對症療法 核苷酸 附紅血球體 內源性 巨大細胞 上呼吸道 下泌尿道 敗血性 獸醫師法 封魏氏病 范康尼氏 血管環 外翻腿 腰麻痺 腦白質 注射部位 離子載體 豬水疱疹 血管擴張劑 馬立克病 咀嚼肌炎 小反芻獸疫 沙門氏菌屬 抗膽鹼素性 第[一二三四五六七八九十]+[章節級] 傳染病學 調劑學 藥效學 實驗鼠 碳青黴烯 氟乙酸鈉 氟甲磺氯黴素 甲狀腺胺酸 苯二甲烴銨 法蘭西斯菌 內外科 可傳播性 生物胺(?!基) 舟狀骨 血紅素尿症 肝脂沉積症 帶絛蟲 血變原蟲 華氏囊 赭麴毒素 住肉胞子蟲 腺病毒 里奧病毒 鼻肺炎 乳酸血症 半月板 組織漿菌症 有時(?!間)`,ZHN=new Set(),
+const ZHW=`實診提要 流汗實診 複習筆記 補充筆記 手寫補充 原始頁碼 檔案頁序 腫瘤 腫塊 間質 間隔 中膜 內膜 外膜 內質網 細胞外液 層狀 管腔 賽托利 纖維素原 打了就跑 巨環內酯 頭孢菌素 糖皮質素 竇狀隙 紅球菌 牛乳突瘤 乳突瘤 梭狀桿菌 棒狀桿菌 放線桿菌 曼氏桿菌 巴氏桿菌 綠膿桿菌 分枝桿菌 嗜血桿菌 假單胞菌 麥角固醇 肥大細胞 中毒症 低蛋白血症 血紅素血症 第一世代 肛門囊 頂漿腺 泛白血球 分裂像 有絲分裂相 蛋白聚醣 亨利氏環 上行支 上升支 一個月 粒線體 球蟲 心絲蟲 微絲蟲 孢子絲菌 新孢子蟲症 新孢子蟲 組織漿菌病 有鉤絛蟲 無鉤絛蟲 有鉤囊蟲 無鉤囊蟲 團塊 乙醯膽鹼 蕈毒鹼 血漿素原 體循環 椎間盤 吻合枝 超氧歧化酶 髓過氧化酶 碳酸酐酶 到場 類上皮細胞 腦脊髓炎 腦脊髓膜 非化膿性 米格魯犬 北京犬 喜樂蒂 阿比西尼亞貓 神經膠 神經元 神經源性 神經纖維網 中隔 型別 蜘蛛膜下腔 室管膜 管膜細胞 腔室 啟動子 軟組織 組織學 永久齒 萌出 代用乳 生長豬 腺泡 食因性 副傷寒 白堊色 層板小體 巨細胞 產毒性 鼻中隔 心室中隔 三酸甘油脂 主動脈弓 主動脈 甲基紫 格拉氏病 愛迪生氏病 反芻獸 皮質醇 醛固酮 多系 共濟失調 缺水 關節面 骨軟骨症 肌質 肌凝蛋白 肌動蛋白 菸鹼酸 自由基 續發 繼發 副痘病毒屬 痘病毒 病毒屬 擴及 金絲桃素 附著處 精細胞 公羊 精子團 外包 鞘膜腔 眼瞼腺 瞼板腺 致效劑 超長效 睫狀肌 蹄葉炎 脂溶性 去極化 類鴉片 解充血 顱內壓 眼內壓 內臟痛 非選擇性 雄性激素 抗黴菌藥 第一代 第二代 第三代 第四代 對位 重症 四級銨 天門冬醯胺 病畜 葡萄糖醛酸 動物用 氯酸根 螯合 外陰陰道炎 內生真菌 牛毛草 癌前 自然孔 瘤胃 庫欣氏 有機磷(?!酸) 亨利環 抗球蟲藥 外用藥 卡里西病毒 塞內卡病毒 泰國蝦 曲狀桿菌 流行病學 皮膚學 血液學 細胞學(?!習) 診斷學 感受器 接受器(?!官) 前胃 第四胃 巨環內脂 抗血清素 抗溶纖維蛋白 抗病毒藥 抗膽素性 李斯特菌 李司特桿菌 細胞毒藥物 細胞毒抗生素 腸毒血症 腸毒症(?!候) 非典型 非感染性 副結核 內寄生蟲 外寄生蟲 接觸傳染性 腫頭症 局部用藥物 生物鹼 那加那病 拉克羅斯 尾動幼蟲 囊尾幼蟲 鉤介幼蟲 兒茶酚胺 異常產(?![生物]) 長期在胎 小葉中心性 趾皮炎 血小板數(?![目量]) 伏馬毒素 嗜中性球 嗜酸性球 嗜鹼性球 耳聽道 波多馬克 副流行性感冒 心律失常 檢驗局 檢驗室 食道溝 外分泌 胸膜腔 胺基丁酸 腦下垂體 前葉 後葉 蹄叉 鏡檢法 牛結節疹 副中腎管 血氧分壓 毛母細胞瘤 配醣體 烷化基 脂肪肝 內部膜囊 胞漿素原 單端孢黴 內醯胺 腎膨結線蟲 皮質酮 雄性素 奧耶斯基氏病 滑液囊 毛滴蟲 博德氏菌症 棒狀桿菌症 大腸桿菌症 葡萄酸鋅 鉤端螺旋體 小病毒 對症療法 核苷酸 附紅血球體 內源性 巨大細胞 上呼吸道 下泌尿道 敗血性 獸醫師法 封魏氏病 范康尼氏 血管環 外翻腿 腰麻痺 腦白質 注射部位 離子載體 豬水疱疹 血管擴張劑 馬立克病 咀嚼肌炎 小反芻獸疫 沙門氏菌屬 抗膽鹼素性 第[一二三四五六七八九十]+[章節級] 傳染病學 調劑學 藥效學 實驗鼠 碳青黴烯 氟乙酸鈉 氟甲磺氯黴素 甲狀腺胺酸 苯二甲烴銨 法蘭西斯菌 內外科 可傳播性 生物胺(?!基) 舟狀骨 血紅素尿症 肝脂沉積症 帶絛蟲 血變原蟲 華氏囊 赭麴毒素 住肉胞子蟲 腺病毒 里奧病毒 鼻肺炎 乳酸血症 半月板 組織漿菌症 有時(?!間)`,ZHN=new Set(),
   ZHS='性型化炎球腫體症瘤癌劑藥病物菌樣狀形態酶素膜期類系版式區層道蟲帶氏液管質率度量值力灶端面部的內外上下前後時中間側旁',ZHF='與或及和而但並且至於到在為以由從被使對有是呈',
   ZHU=/^(?:小時|分鐘|個月|[日週月]齡|[天週月年日歲個次倍隻種秒分])(?:[後內前時]|以[上下])?/;   // 數字後面的單位
 let zhSeg,zhX,zhMemo={};
@@ -1037,7 +1044,7 @@ const grp=([t,a])=>`<h3>${t}</h3>${lks(a.map(([u,n])=>['disease-'+u,uname(u),n])
 /* ── 五、教材閱讀位置 ── */
 const pgBtn=(b,p,k,x)=>`<button class="kxpg" ${x}>${pgText(b,[p])}<small>${k} 題</small></button>`;
 // 一本書一段：書名版次、章節、考題最常引用的頁
-const bookRow=(b,ch,pg1)=>`<div class="kxrb"><p class="kxb1"><b lang="${b.lang==='en'?'en':'zh'}">${E(b.t)}</b><span>${E([b.ed,b.yr].filter(Boolean).join('，'))}</span></p>${ch?`<p class="kxb2">${ch}</p>`:''}${pg1?`<p class="kxbp">${pg1}</p>`:''}</div>`;
+const bookRow=(b,ch,pg1)=>`<div class="kxrb"><p class="kxb1"><b lang="${b.lang==='en'?'en':'zh'}">${E(b.t)}</b><span>${E([b.ed||b.lb,b.yr].filter(Boolean).join('，'))}</span></p>${ch?`<p class="kxb2">${ch}</p>`:''}${pg1?`<p class="kxbp">${pg1}</p>`:''}</div>`;
 // 先列考題最常引用的三本，其他的收合；R 是 [引用這本書的題數, 內容]
 function bookTop(R){const A=R.filter(x=>x[1]),k=new Set([...A].sort((a,b)=>b[0]-a[0]).slice(0,3)),z=A.filter(x=>!k.has(x));return A.filter(x=>k.has(x)).map(x=>x[1]).join('')+(z.length?detL('bko',`其他教材（${z.length} 本）`,()=>z.map(x=>x[1]).join('')):'')}
 const cites=(kb,b,L)=>L.filter(i=>kb.q[i]?.[2]?.some(x=>x[0]===b.i)).length;
@@ -1922,7 +1929,7 @@ function stackT(){if(phone.matches)for(const t of $$('.chg .scroll>table')){cons
 
 /* ───────── 資料來源與管理 ───────── */
 function sourcePage(){
-  const p=(M.note||'').match(/[^。]+。?/g)||[],v=String(M.ver||''),of=s=>IDX.filter(r=>r.s===s),kc=s=>{const c={};for(const r of of(s))c[r.kv||'n']=(c[r.kv||'n']||0)+1;return c},ph=kc('pharm'),pa=kc('path'),ed=IDX.filter(r=>r.ed).length,chk=IDX.filter(r=>r.fl||r.cf).length;
+  const p=(M.note||'').match(/[^。]+。?/g)||[],v=String(M.ver||''),of=s=>IDX.filter(r=>r.s===s),kc=s=>{const c={};for(const r of of(s))c[r.kv||'n']=(c[r.kv||'n']||0)+1;return c},ph=kc('pharm'),pa=kc('path'),la=kc('lab'),ed=IDX.filter(r=>r.ed).length,chk=IDX.filter(r=>r.fl||r.cf).length;
   const row=(h,i,t,d,n='')=>`<li>${h}${ic(i)}<span class="tx"><b>${t}</b><small>${d}</small></span>${n?`<span class="n"><b>${nf(n)}</b> 題</span>`:''}${ic('right')}${h[1]==='a'?'</a>':'</button>'}</li>`;
   return`<div class="in src"><header class="ph sh1"><h1>資料來源與管理</h1></header>
   <h2>資料管理</h2><ul class="menu">${row('<a href="#change">','diff','校正對照','分類改了哪些、為什麼')}${ed?row(`<button data-a="bq" data-q="${yq({cs:'ed'})}">`,'pen','我改過的分類','在題目的「考點與分類」裡改過的',ed):''}${chk?row(`<button data-a="bq" data-q="${yq({cs:'chk'})}">`,'flag','待確認','分類還有疑問，或你回報過的',chk):''}${row('<button data-a="acct" aria-haspopup="dialog">','user','帳號與同步',me?syncT():'登入後，換裝置也看得到紀錄')}</ul>
@@ -1935,11 +1942,15 @@ function sourcePage(){
   <section><h2>病理學的教材查證</h2><p>病理學 ${nf(of('path').length)} 題逐題對照四本教材：Pathologic Basis of Veterinary Disease 第七版（James F. Zachary 主編，Elsevier，2022，英文，以下稱原文書）、《家畜病理學》上、下冊（洪春彬等，家畜衛生試驗所，2019 電子書）與《獸醫病理學》（李崇道編著，國立編譯館主編、黎明文化印行；手上的掃描檔沒有版權頁，版次不詳，全書沒有附圖）。四本書各自保留章節與印刷頁碼；原文書線上內容的頁碼帶有 e（例如 720.e1），圖表編號照書上的寫法（Figure、Table、Box、E-Figure）。</p>
   <p>查找的先後依出題年代調整：108 年起的題目先查原文書的正文、表格、圖片與圖說，107 年以前的題目先查兩套中文教材，再互相補充。這只是查找順序，不是命題來源的判定，實際引用哪一本看哪一本的內容支持答案。解析裡的「高度吻合」是指題目的敘述和教材那一處的文字、表格或圖說很接近；「相同圖片」是指實際比對過考題附圖與教材圖片。這兩種標示都不表示題目出自那本書，而且歷年命題用的原文書版次可能不同，頁碼與圖號只能以第七版為準。教材之間說法不同時照各自的內容說明，不一律認定較舊的教材有誤；官方答案不變。</p>
   <p class="fx kxgt">${stRow(pa)}</p></section>
+  ${hasKB('lab')?`<section><h2>實驗診斷學的教材查證</h2><p>實驗診斷學 ${nf(of('lab').length)} 題逐題對照三份教材，三份是不同的書，不是同一本書的三個版本。《獸醫實驗診斷學提要》修增第六版（中文，畫面上稱實診提要）是核心主教材：網站的章節架構和它相同，每一題都先查它，科目學習的「教材目錄」也只提供這本書的章節與印刷頁碼。手上的掃描檔是第 (1)、(2) 冊合訂本，沒有版權頁，作者、出版者與出版年無法確認；掃描缺印刷頁 120–121 與 690–691。《流汗實診》是考生整理的複習筆記，不是正式出版品，章的順序和提要相同，內容是打字整理加上手寫註記，另外穿插補充頁。BSAVA Manual of Canine and Feline Clinical Pathology 第三版（Elizabeth Villiers、Jelena Ristić 主編，British Small Animal Veterinary Association，2016，英文）是輔助的原文書，只談犬貓：中文教材沒有寫到、寫得不夠、兩份說法不同，或需要確認名詞、原理與數值時才引用。這個先後是查找與複習的順序，不代表哪一份比較正確，也不表示題目出自哪一本；兩份中文教材都有實質內容時會一起列出。</p>
+  <p>流汗實診的頁碼寫法和其他教材不同。筆記頁面上的原始頁碼不連續，補充頁又沒有頁碼，所以引用同時寫出原始頁碼與檔案的頁序，例如 ${dualEx[0]}；沒有原始頁碼、或頁碼被遮住而無法確認的頁只寫檔案頁序，例如 ${dualEx[1]}，不用前後頁推算。檔案頁序以這次查證用的那一份檔案為準，檔案換過或重排後就對不上。其他教材照舊只顯示印刷頁碼。</p>
+  <p>筆記不是權威來源。引用它是為了讓你翻到整理、比較表與口訣所在的那一頁；內容都另外對照過提要或原文書，只有筆記提到而無法交叉確認的，會在摘要裡說明。手寫的內容只引用看過原圖、清楚可辨的部分，標示「手寫補充」；後來插入的補充頁標示「補充筆記」。看不清楚的手寫不引用，也不依上下文補字。網站沒有收錄筆記的原文、圖片或手寫內容。</p>
+  <p class="fx kxgt">${stRow(la)}</p></section>`:''}
   <section><h2>教材頁碼與重點怎麼整理的</h2><p>逐題解析、逐選項說明、對照過教材的重點與藥物條目由 Claude 讀過教材頁面後整理，引用的每一筆頁碼都由程式比對過該頁確實有對應的文字（引用圖片本身時，比對的是圖表編號與所在頁）。畫面上的摘要是整理後的文字，不是課本原文；網站沒有收錄課本內文。教材沒有涵蓋的內容另查外部專業資料，附來源名稱與連結。這些內容都未經獸醫師審閱。</p>
   <p>藥物條目與解析是為了準備國考整理的，不是臨床用藥指引；劑量與用法請以課本及仿單為準。</p>
   <p>教材頁碼表示那一頁的內容支持官方答案，不表示題目出自那本書；各書版次不同，頁碼不能互相對應。目前對照過教材的是${KBS.map(s=>SN[s][2]).join('與')}，其他科還沒有。</p>
   <p>選項解析的「成立」「不成立」說的是敘述本身。反向題的官方答案常是「不成立」的那一句，正解另外用底色標出來。單元頁的「考題裡的錯誤敘述」只列逐選項判讀後確定是錯誤敘述的選項；問「不屬於」「最不可能」「較少」的題目不列。</p>
-  <h3>查證狀態的意思</h3><dl class="why">${Object.entries(KST).filter(([k])=>ph[k]||pa[k]).map(([k,x])=>`<dt>${x[0]}</dt><dd>${KSW[k]}。</dd>`).join('')}</dl></section>
+  <h3>查證狀態的意思</h3><dl class="why">${Object.entries(KST).filter(([k])=>ph[k]||pa[k]||la[k]).map(([k,x])=>`<dt>${x[0]}</dt><dd>${KSW[k]}。</dd>`).join('')}</dl></section>
   <section><h2>知識庫的重點內容</h2><p>疾病、病原、檢驗與觀念的重點內容由 Claude 依一般獸醫學知識整理，未逐條對照教科書（標示教材查證狀態的藥物條目，以及對照過教材的重點除外）。題目的 Claude 解析也未經查證。與官方答案或課本不同時，以後者為準。</p></section>
   <section><h2>版本</h2><p>分類資料 ${E(v.replace('-','（')+(v.includes('-')?'）':''))}，${E(M.date||'')}。歷次修改列在<a href="#change">校正對照</a>。</p></section>`)}</article></div>`;
 }

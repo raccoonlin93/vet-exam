@@ -125,7 +125,7 @@ main{flex:1;padding-bottom:28px}
 .cbtn .cnt{min-width:18px;border-radius:9px;background:var(--sec-ink);color:var(--bg);font-size:11.5px;line-height:18px;text-align:center}
 .i.dn{width:15px;height:15px;transition:transform .15s}[aria-expanded=true]>.dn,details[open]>summary>.dn{transform:rotate(180deg)}
 /* 手指操作：文字按鈕看起來小，實際可按的範圍往外擴 */
-@media(pointer:coarse){.lk,.rp,.crumb a{position:relative}.lk::after{content:"";position:absolute;inset:-9px -5px}.rp::after{content:"";position:absolute;inset:-10px 0}.crumb a::after{content:"";position:absolute;inset:-10px -3px}}
+@media(pointer:coarse){.lk,.rp{position:relative}.lk::after{content:"";position:absolute;inset:-9px -5px}.rp::after{content:"";position:absolute;inset:-10px 0}}
 .lk{color:var(--pri-ink);font-size:13.5px;font-weight:500;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}
 .lk.mr{display:inline-block;padding:10px 0}
 @media(hover:hover){.btn:hover{border-color:var(--pri)}.btn.key:hover{filter:brightness(1.08)}.btn.pl:hover{background:var(--pri-tint);border-color:transparent}.cbtn:hover{border-color:var(--pri)}.lk:hover{text-decoration-color:currentColor}}
@@ -258,7 +258,12 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 /* ───── 知識庫與內容頁 ───── */
 .wk section h2{margin:12px 0 6px;font-size:13.5px;font-weight:500;color:var(--mute2)}
 @media(min-width:1000px){.wk .ix{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}.wk{max-width:1180px}}
-.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:1px 3px;margin-bottom:3px;font-size:12.5px;line-height:1.5;color:var(--mute)}.crumb a{color:var(--mute2);text-decoration:none}.crumb .i{width:13px;height:13px}@media(hover:hover){.crumb a:hover{text-decoration:underline}}
+/* 麵包屑：和返回箭頭、目錄按鈕同一列，固定一行。放不下時 app.js 的 fitCr() 把上層收進「…」 */
+.crumb{flex:1;font-size:13.5px;font-weight:400;color:var(--mute)}.crumb ol{display:flex;align-items:center;overflow:hidden}.crumb li{display:flex;flex:none;align-items:center;white-space:nowrap}.crumb li:last-child{flex:0 1 auto}
+.crumb .i{width:14px;height:14px;opacity:.75}.crumb :is(a,button){display:block;padding:0 4px;border-radius:var(--r1);color:var(--mute2);line-height:36px;text-decoration:none;overflow:hidden;text-overflow:ellipsis}.crumb :is(a,button):focus-visible{outline-offset:-2px}.crumb.ms li{flex:none}.crumb button{padding:0 7px;letter-spacing:1px}
+.back.a1{justify-content:center;width:36px;flex:none;padding:0}
+@media(hover:hover){.crumb :is(a,button):hover{color:var(--pri-ink);text-decoration:underline}}
+@media(max-width:720px){.bar:has(.crumb){gap:2px}.crumb{font-size:13px}.crumb :is(a,button){padding:0 3px;line-height:44px}.crumb button{min-width:32px;text-align:center}.bar .back.a1{width:40px;min-height:44px;margin-left:-10px}.bar:has(.crumb) .pbt .i{display:none}.bar:has(.crumb) .ib{width:38px}}
 .dh{padding-top:12px}.dh .tt{display:flex;align-items:flex-start;gap:4px}.dh h1{flex:1}.dh .tt .ib{margin:-5px -8px 0 0}.dh.lh{padding-bottom:0}.lh h1{font-size:18px}
 .dh .seg{margin-top:9px}.ckb{display:grid;place-items:center;width:20px;height:20px;flex:none;border:1.5px solid var(--line2);border-radius:5px}[aria-pressed=true]>.ckb{border-color:var(--sec-ink);background:var(--sec-ink)}.ckb .i{width:14px;height:14px;color:var(--bg)!important;stroke-width:3}.tags{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:3px;font-size:13px;color:var(--mute2)}
 @media(min-width:721px){.dh{padding-top:4px}.dh h1{font-size:25px}.lh h1{font-size:21px}.en{font-size:14px}}

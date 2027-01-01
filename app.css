@@ -267,7 +267,7 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 @media(hover:hover){.crumb :is(a,button):hover{color:var(--pri-ink);text-decoration:underline}}
 @media(max-width:720px){.bar:has(.crumb){gap:2px}.crumb{font-size:13px}.crumb :is(a,button){padding:0 3px;line-height:44px}.crumb button{min-width:32px;text-align:center}.bar .back.a1{width:40px;min-height:44px;margin-left:-10px}.bar:has(.crumb) .pbt .i{display:none}.bar:has(.crumb) .ib{width:38px}}
 .dh{padding-top:12px}.dh .tt{display:flex;align-items:flex-start;gap:4px}.dh h1{flex:1}.dh .tt .ib{margin:-5px -8px 0 0}.dh.lh{padding-bottom:0}.lh h1{font-size:18px}
-.dh .seg{margin-top:9px}.ckb{display:grid;place-items:center;width:20px;height:20px;flex:none;border:1.5px solid var(--line2);border-radius:5px}[aria-pressed=true]>.ckb{border-color:var(--sec-ink);background:var(--sec-ink)}.ckb .i{width:14px;height:14px;color:var(--bg)!important;stroke-width:3}.tags{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:3px;font-size:13px;color:var(--mute2)}
+.dhf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:10px}.dhf .seg{margin:0!important}.dh .seg{margin-top:9px}.ckb{display:grid;place-items:center;width:20px;height:20px;flex:none;border:1.5px solid var(--line2);border-radius:5px}[aria-pressed=true]>.ckb{border-color:var(--sec-ink);background:var(--sec-ink)}.ckb .i{width:14px;height:14px;color:var(--bg)!important;stroke-width:3}.tags{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:3px;font-size:13px;color:var(--mute2)}
 @media(min-width:721px){.dh{padding-top:4px}.dh h1{font-size:25px}.lh h1{font-size:21px}.en{font-size:14px}}
 .tabs{display:flex;gap:2px;margin:14px calc(var(--gut)*-1) 0;padding-inline:calc(var(--gut) - 8px);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
 .tabs button{position:relative;flex:1 0 auto;min-height:42px;padding:0 8px;color:var(--mute2);font-size:14px;text-align:center;white-space:nowrap}.tabs [aria-selected=true]{color:var(--pri-ink);font-weight:600}.tabs small{margin-left:4px;font-weight:400;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -299,6 +299,16 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 .fx:not(.kxgt){display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px}.fx b{font-variant-numeric:tabular-nums}
 .ff{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:500;color:var(--co-ink)}.ff .i{width:14px;height:14px}.ff.f2{color:var(--sec-ink)}
 .nb[aria-pressed=true]{background:var(--pri-tint);color:var(--pri-ink)}
+/* 分頁列：讀重點時固定在頂端，手機往下捲時頂列收起、只留這一條。「目錄」按鈕在右邊 */
+.tbr{display:flex;flex:1;gap:2px;min-width:0}.tabs.stk{position:sticky;top:calc(var(--bar) + var(--sat));z-index:8;background:var(--bg);overflow:visible;transition:top .2s}.dw .tabs.stk{top:var(--sat)}.tabs.stk::before{content:"";position:absolute;inset:auto 0 100%;height:var(--sat);background:var(--bg)}
+.tabs .tocb{display:flex;align-items:center;gap:5px;flex:none;align-self:center;min-height:36px;margin:0 0 0 4px;padding:0 10px;border:1px solid var(--line2);border-radius:var(--r2);color:var(--sec-ink);font-size:13.5px}.tocb[hidden]{display:none}.tocb .i{width:16px;height:16px}.tabs .tocb::before{content:"";position:absolute;inset:-4px 0}
+@media(min-width:721px){.tabs.stk,.dw .tabs.stk{top:0}.tbr{flex:1}}
+.tbk{display:none}.tp .tbk{display:inline-flex}.qt.st .tbk span{display:none}
+.pgt{padding-bottom:10px;border-bottom:1px solid var(--line)}.pgt h2{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--mute2)}.tocs{margin-top:18px}.tocz{position:sticky;top:54px}.tocz .pgt{padding-top:10px;border:0;background:var(--bg)}
+.tocl{position:relative;border-left:1.5px solid var(--line)}.pgt .tocl{max-height:calc(100dvh - 120px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.tocs .tocl{max-height:46vh}
+.tocl button{display:block;width:100%;padding:4px 8px 4px 12px;color:var(--mute2);font-size:13.5px;line-height:1.45;text-align:left;border-left:2.5px solid transparent;margin-left:-1.5px}.tocl .t1 button{font-weight:500;color:var(--ink)}.tocl .t2 button{padding-left:24px;font-size:13px}
+.tocl [aria-current]{border-left-color:var(--pri);color:var(--pri-ink)!important;font-weight:600!important}@media(hover:hover){.tocl button:hover{background:var(--sunk)}}
+.pop.tc .tocl{margin:2px 8px 4px}.pop.tc .tocl button{min-height:40px;font-size:14.5px}@media(max-width:720px){.pop.tc .tocl button{min-height:44px;font-size:15px}}.ks h2:focus,.ks h3:focus{outline:none}
 .tabs.one{height:0;margin:10px 0 0;border:0}
 /* 知識重點：寬螢幕把相關知識與教材位置放到右欄，其他寬度照順序往下排 */
 .ks{margin-top:28px}.kgm>.ks:first-child,.kga>.ks:first-child{margin-top:18px}.ks>h2{margin:0 0 4px;font-size:17px}.ks h3{margin:18px 0 4px;font-size:13.5px;color:var(--mute2)}.ks>h2+h3{margin-top:8px}

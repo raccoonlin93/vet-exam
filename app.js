@@ -2396,6 +2396,8 @@ function leave(out){
 }
 function keepNav(){try{if(noPos){sessionStorage.removeItem('vet:nav');return}const o=[...PGS.values()].slice(-40);sessionStorage.setItem('vet:nav',JSON.stringify({seq,ln,trail:trail.slice(-40),k:pg.k,at:Date.now(),pgs:o.map(p=>({...p,op:Object.fromEntries(Object.entries(p.op||{}).map(([i,o])=>{const{txt,ed,ex,...x}=o||{};return[i,x]}).filter(x=>Object.keys(x[1]).length)),fix:undefined}))}))}catch{}}
 function onHash(){
+  // 題庫還沒載完：只換網址、先不登記這一頁，載完後 start() 會再呼叫一次，照最後的網址畫出來
+  if(!M){render();return}
   bkw=0;let h=cleanH(location.hash.slice(1));if(quiet){pg.h=h;quiet=0;tagK();return}
   let k=0;try{k=history.state?.k||0}catch{}if(bk){k=bk;bk=0}
   if(pg.k&&h===pg.h&&(k===pg.k||!k))return;

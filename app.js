@@ -665,7 +665,7 @@ function wrongBox(r){
   if(!hasKx(r))h=r.p?`<p class="kxh2"><small>考點</small>${E(r.p)}</p>`:'';
   else if(!open){
     if(!kb||!x)Promise.all([loadKB(r.s),loadKX(i)]).then(()=>{if(lv0(i))footUp(i)},()=>toast('教材資料載入失敗，請檢查網路後再試'));
-    const kp=kb?.kp[kb.q[i]?.[1][0]],t=kp?.[0]||x?.t;h=`<p class="kxh1">這題要記住</p>${t?`<p class="kxh2">${E(t)}</p>`:'<p class="kxh2 mute">載入中</p>'}${kb&&x?mainPg(r,x,kb):''}`;
+    const kp=r.k&&kb?.kp[kb.q[i]?.[1][0]],t=kp?.[0]||x?.t;h=`<p class="kxh1">這題要記住</p>${t?`<p class="kxh2">${E(t)}</p>`:'<p class="kxh2 mute">載入中</p>'}${kb&&x?mainPg(r,x,kb):''}`;
   }
   return`<aside class="kxh${open?' op':''}">${ok?'<p class="kxh0">這個知識點還不穩</p>':`<p class="kxh0"><span>你選 <b class="w">${lv}</b></span><span>正確答案 <b>${ansL(q)}</b></span></p>`}${h}${n?`<p class="kxh4"><button class="kxqa" data-a="same">${cur.o.z?scN(cur.o.z):''}${simT(r)}練習（另有 ${n} 題）</button></p>`:''}</aside>`;
 }

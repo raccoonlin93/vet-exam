@@ -432,7 +432,7 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 @media(min-width:721px){.bkp{padding-top:0}}
 
 /* ───── 我的複習與資料管理 ───── */
-.rvp,.rs{max-width:884px}.src .menu{max-width:680px}.src>h2{margin:18px 0 0}.src>.menu+h2{margin:28px 0 8px}#dfb+h2{margin:28px 0 8px}#dfb>p:last-child{min-height:1.5em;margin-top:6px}.rs>h2{margin:28px 0 0}@media(max-width:720px){.rvp>.menu{margin-top:2px;border-top:0}}.menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 2px}
+.rvp,.rs{max-width:884px}.src .menu{max-width:680px}.src>h2{margin:18px 0 0}.src>.menu+h2{margin:28px 0 8px}.rs>h2{margin:28px 0 0}@media(max-width:720px){.rvp>.menu{margin-top:2px;border-top:0}}.menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 2px}
 .contb{display:flex;align-items:center;gap:11px;margin-top:14px;padding:11px 13px;border:1px solid var(--hi-line);border-radius:var(--r2);background:var(--hi);color:var(--ink);text-decoration:none}.contb small{display:block;color:var(--mute2)}
 .menu{margin-top:10px;border-top:1px solid var(--line)}.menu li{border-bottom:1px solid var(--line)}.menu a{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 2px;color:var(--ink);text-decoration:none}.menu .i{color:var(--mute2)}.menu .i:last-child{width:16px;color:var(--line2)}.menu .tx b{font-weight:500}.menu .n{font-size:13px;color:var(--mute)}.menu .n b{font-size:16px;color:var(--ink)}
 .prog{margin-top:8px}.prog li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:5px 14px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.prog b{font-weight:500}.prog .mt{grid-column:1/-1;grid-row:2;height:4px}.prog em{color:var(--mute);font-size:12.5px}

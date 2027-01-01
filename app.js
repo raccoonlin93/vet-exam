@@ -625,43 +625,10 @@ const pics=g=>g?.length?`<div class="ims">${g.map(x=>im(x,'題目附圖')).join(
 const emW=s=>{let w=0;for(const c of s)w+=/[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(c)?1:/[A-Z0-9%]/.test(c)?.66:.53;return w};
 const op=i=>pg.op[i]??={};
 const isNg=r=>!!r.ng;
-/* 題目難易度：使用者自己從檔案匯入，只存在這台裝置的 vet:df，不在 KS 裡，所以不會送上雲端；登出也留著。網站本身不附資料。
-   vet:df 是 {v,at,n,d}，d 是「考次-科目-」對到［簡單, 適中, 困難］的題號，以空白隔開。開啟時讀一次放進 DF，之後用完整題號查；查不到就不顯示，不推估 */
-const DFN=['簡單','適中','困難'],DFT=['簡<i>單</i>','<i>適</i>中','<i>困</i>難'];let DF=new Map,dfAt=0;
-function dfLoad(){
-  const o=store.get('df',null),m=new Map;dfAt=0;
-  try{if(o?.v===1){for(const p in o.d)o.d[p].forEach((t,k)=>{if(t&&DFN[k])for(const n of t.split(' '))m.set(p+n,k)});dfAt=o.at||0}}catch{m.clear()}
-  DF=m;
-}
-dfLoad();
+/* 題目難易度：data/diff.json 的 d 是「考次-科目-」對到［簡單, 適中, 困難］的題號，以空白隔開。開啟時讀一次放進 DF，之後用完整題號查；查不到就不顯示，不推估 */
+const DFN=['簡單','適中','困難'],DFT=['簡<i>單</i>','<i>適</i>中','<i>困</i>難'],DF=new Map;let dfAt='';
+const dfSet=o=>{if(!o)return;dfAt=o.date;for(const p in o.d)o.d[p].forEach((t,k)=>{if(t)for(const n of t.split(' '))DF.set(p+n,k)})};
 const dfTag=i=>{const k=DF.get(i);return k===undefined?'':`<span class="nt df d${k+1}" role="img" aria-label="難易度：${DFN[k]}">${DFT[k]}</span>`};
-// 檢查匯入的檔案。整份都對才收：回傳 {d,n,skip}，不對時回傳 {err}。skip 是格式正確但題庫沒有的題號
-function dfParse(t){
-  let o;t=t.replace(/^\uFEFF/,'');if(!t.trim())return{err:'這個檔案是空的'};
-  try{o=JSON.parse(t)}catch{return{err:'檔案損毀，或不是 JSON 檔'}}
-  if(!o||typeof o!=='object'||Array.isArray(o))return{err:'不是難易度對照表'};
-  const K=Object.keys(o),d={};let n=0,skip=0;if(!K.length)return{err:'這個檔案沒有資料'};
-  if(K.some(i=>/^(非常(簡單|困難)|計算中)$/.test(o[i])))return{err:'這是原始的五級資料，請改選已轉成三級的檔案'};
-  for(const i of K){
-    const k=DFN.indexOf(o[i]),m=/^(\d{3}(?:-\d)?-([a-z]+)-)(\d{2,3})$/.exec(i);
-    if(!m||!SN[m[2]])return{err:'題號格式不對，不是這個題庫的難易度對照表'};if(k<0)return{err:'難易度只能是簡單、適中或困難'};
-    if(!Object.hasOwn(BY,i)){skip++;continue}
-    ((d[m[1]]??=[[],[],[]])[k]).push(m[3]);n++;
-  }
-  if(!n)return{err:'沒有任何題號和題庫相符'};
-  for(const p in d)d[p]=d[p].map(a=>a.join(' '));return{d,n,skip};
-}
-let dfMsg='';
-const dfBox=()=>`<p class="note">${DF.size?`已匯入 ${nf(DF.size)} 題${dfAt?`（${new Date(dfAt).toLocaleDateString('zh-TW')}）`:''}。`:'還沒有匯入。'}阿摩逐題難易度，非考選部評定。僅儲存在此瀏覽器。</p><div class="acts"><button class="btn sm" data-a="dfin">${DF.size?'重新匯入':'匯入難易度'}</button>${DF.size?'<button class="btn sm" data-a="dfdel">移除</button>':''}</div><input type="file" id="dff" accept=".json,application/json" aria-label="選擇難易度檔案" hidden><p class="note" role="status">${E(dfMsg)}</p>`;
-const dfUI=t=>{dfMsg=t;const e=$('#dfb');if(e){const f=e.contains(document.activeElement);e.innerHTML=dfBox();if(f)$('[data-a=dfin]',e).focus({preventScroll:true})}else toast(t,4000)};
-async function dfFile(f){
-  let t;try{if(f.size>5e6)return dfUI('沒有匯入：檔案太大，不是難易度對照表。');t=await f.text()}catch{return dfUI('沒有匯入：檔案讀取失敗。')}
-  const r=dfParse(t),old=DF.size,kept=old?'原本的資料沒有變動。':'';if(r.err)return dfUI(`沒有匯入：${r.err}。${kept}`);
-  if(r.n<old*.9&&!confirm(`這份檔案只有 ${nf(r.n)} 題相符，比目前的 ${nf(old)} 題少。要用它整批取代嗎？`))return dfUI(`沒有匯入。${kept}`);
-  if(!store.set('df',{v:1,at:Date.now(),n:r.n,d:r.d}))return dfUI(`沒有匯入：瀏覽器的儲存空間不足或不允許儲存。${kept}`);
-  dfLoad();dfUI(`匯入完成${r.skip?`，另有 ${nf(r.skip)} 個題號不在題庫，已略過`:''}。`);
-}
-addEventListener('storage',e=>{if(e.key==='vet:df'||e.key===null)dfLoad()});   // 其他分頁匯入或移除後，這一頁下次畫題目時跟著更新
 function stemHTML(r,q){const n=negAt(r,q.q);return(n?E(q.q.slice(0,n[0]))+'<em class="ng">'+E(q.q.slice(n[0],n[0]+n[1]))+'</em>'+E(q.q.slice(n[0]+n[1])):E(q.q)).replace(/^([^\n]*)\n([^\n]{2,8}：)$/,'$1$2')}
 const sg=i=>{const a=get('ans',i),m=get('mk',i);return(a?a.c+(a.t||'')+(a.m||''):'')+'|'+(m?.s?1:0)+(m?.t?1:0)+(get('ex',i)?1:0)};
 const LT={S:'次要',D:'鑑別',C:'病例背景',O:'只在選項',M:'舊標記'};
@@ -2278,8 +2245,8 @@ function sourcePage(){
   const row=(h,i,t,d,n='')=>`<li>${h}${ic(i)}<span class="tx"><b>${t}</b><small>${d}</small></span>${n?`<span class="n"><b>${nf(n)}</b> 題</span>`:''}${ic('right')}${h[1]==='a'?'</a>':'</button>'}</li>`;
   return`<div class="in src"><header class="ph sh1"><h1>資料來源與管理</h1></header>
   <h2>資料管理</h2><ul class="menu">${row('<a href="#change">','diff','校正對照','分類改了哪些、為什麼')}${ed?row(`<button data-a="bq" data-q="${yq({cs:'ed'})}">`,'pen','我改過的分類','在題目的「考點與分類」裡改過的',ed):''}${chk?row(`<button data-a="bq" data-q="${yq({cs:'chk'})}">`,'flag','待確認','分類還有疑問，或你回報過的',chk):''}${row('<button data-a="acct" aria-haspopup="dialog">','user','帳號與同步',me?syncT():'登入後，換裝置也看得到紀錄')}</ul>
-  <h2>題目難易度</h2><div id="dfb">${dfBox()}</div>
   <h2>資料來源</h2><article class="read">${acc(`<section><h2>試題與答案</h2><p>${E(M.source||'')}</p></section>
+  ${DF.size?`<section><h2>題目難易度</h2><p>題號後面的「簡單」「適中」「困難」取自阿摩線上測驗的逐題難易度，不是考選部的評定，也不是這個網站判斷的。阿摩原本分五級，這裡把「非常簡單」併入簡單、「非常困難」併入困難。資料日期 ${E(dfAt)}，共 ${nf(DF.size)} 題${IDX.length>DF.size?`；另外 ${nf(IDX.length-DF.size)} 題當時還沒有難易度，不顯示標籤`:''}。</p></section>`:''}
   <section><h2>各科章節的依據</h2><dl class="why">${SUB.map(s=>`<dt>${s[2]}</dt><dd>${BOOK[s[0]][0]?`${E(BOOK[s[0]][0])}，${BOOK[s[0]][1]}<small>${BOOK[s[0]][2]}</small>`:BOOK[s[0]][2]}</dd>`).join('')}</dl></section>
   <section><h2>分類方式</h2>${p.map(x=>`<p>${E(x)}</p>`).join('')}</section>
   <section><h2>考過幾場、幾題</h2><p>${KNH}科目與章節的頁面只計那一科、那一章的題目；疾病、藥物與觀念的頁面、搜尋和題目上的「同考點」是六科合計。</p><p>各科的章節題數、考試年度範圍和歷年出題率的算法，寫在科目學習的「進階考頻分析」與各頁的「詳細考頻與跨科分析」。題數是歷年統計，不代表下次一定會考。</p></section>
@@ -2866,8 +2833,6 @@ const act={
   crm(v,b){openPop(b,'crm','上層頁面',$$('#bar [data-c][hidden] a').map(a=>`<a class="mi" href="${a.getAttribute('href')}">${a.innerHTML}</a>`).join(''),'mn')},
   more(v,b){openPop(b,'more','更多',`<button class="mi" data-a="yrs">${ic('cal')}<span>考試年度<small>${yl()}</small></span></button><button class="mi" data-a="aa">${ic('aa')}<span>閱讀設定<small>字級、間距、只看題幹</small></span></button><button class="mi" data-a="theme">${thmI()}<span>${thmT()}<small>目前是${dark?'深色':'淺色'}</small></span></button><button class="mi" data-a="acct">${ic('user')}<span>${me?'我的帳號':'登入'}<small>${me?E(me.mail):'換裝置也能接著用'}</small></span></button><a class="mi" href="#source">${ic('info')}<span>資料來源<small>出處、校正對照與資料管理</small></span></a>`,'mn')},
   acct,login,logout,
-  dfin(){$('#dff')?.click()},
-  dfdel(){if(!confirm('要移除這個瀏覽器裡的題目難易度嗎？作答、收藏與筆記不受影響。'))return;store.del('df');dfLoad();dfUI('已移除。')},
   shut(){closePop(1)},shade(){closePop();root.classList.remove('po')},
   yrs(v,b){const a=b.closest('#pop')?popA:b;if(b.closest('#pop'))closePop();openPop(a,'yr','考試年度',yrPop())},
   yr(v){const hi=Y.at(-1);yrB();v==='all'?setY():setY(hi-v+1,hi);pg.n=0;render(true);if(popK==='yr')popBody(yrPop())},
@@ -3065,7 +3030,7 @@ document.addEventListener('click',e=>{
 view.addEventListener('click',e=>{if(S.mode!=='stem'||pg.run||cur.o.inl||e.target.closest('button,a,summary,input,textarea,select,.qx,.pn'))return;const q=e.target.closest('.q');if(q&&!getSelection()?.toString())act.xq('',q.querySelector('.xp'),q.dataset.i)});
 // 收合的區塊：記住開關；內容第一次打開才產生
 document.addEventListener('toggle',e=>{const t=e.target,k=t.dataset?.o,q=t.dataset?.p0&&t.closest('.q')?.dataset.i;if(q){if(t.open!==(t.dataset.p0==='1'))op(q).pv=t.open;else if(pg.op[q])delete pg.op[q].pv}if(!k)return;(pg.st.fo??={})[k]=t.open;const b=t.open&&LZ[k]&&t.querySelector('.fb');if(b&&!b.innerHTML.trim())b.innerHTML=LZ[k]()},true);
-document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(t.tagName==='SELECT')selS(t);if(t.id==='dff'){const f=t.files[0];t.value='';if(f)dfFile(f);return}
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(t.tagName==='SELECT')selS(t);
   if('y'in d){const p=t.closest('.yrow');let a=+$('[data-y="0"]',p).value,b=+$('[data-y="1"]',p).value;if(a>b)d.y==='0'?b=a:a=b;yrB();setY(a,b);pg.n=0;render(true);if(popK==='yr')popBody(yrPop())}
   else if(d.f){const f=S.bank,k=d.f;if(t.value==='set'){syncF();openPop(t,'yr','考試年度',yrPop());return}let all=k==='sub';if(k==='ey')all=pickEy(t.value);else f[k==='ch'?'topic':k]=t.value;if(k==='sub'&&f.topic&&node(f.topic)?.s!==f.sub&&f.sub)f.topic='';if(k==='topic'||k==='ch')f.wide='';pg.n=0;if(all)render(true);else{relist(1);syncF()}saveUI()}
   else if(d.p){const s=pg.st;s[d.p]=t.value;if(d.p==='t')s.u='';if(d.p==='sub'){s.tch='';pg.tb=null;pg.op={}}s.n=0;pg.n=0;render(true)}
@@ -3135,7 +3100,7 @@ window.claude?.hot?.snapshot?.(()=>({S,live,y:scrollY}));
 async function start(d){
   if(d?.S?.v===S.v)S={...S,...d.S};if(d)Object.assign(live,d.live||{});
   try{
-    const[m,i,x,g,w,y,al]=await Promise.all([load('meta'),load('index'),load('diseases'),load('img').catch(()=>({})),load('kg').catch(()=>({})),load('xk').catch(()=>({})),load('alias').catch(()=>null)]);IMG=g;kgSet(w);xkSet(y);alSet(al);setup(m,i,x);applyOv();
+    const[m,i,x,g,w,y,al,df]=await Promise.all([load('meta'),load('index'),load('diseases'),load('img').catch(()=>({})),load('kg').catch(()=>({})),load('xk').catch(()=>({})),load('alias').catch(()=>null),load('diff').catch(()=>null)]);IMG=g;dfSet(df);store.del('df');kgSet(w);xkSet(y);alSet(al);setup(m,i,x);applyOv();
     // 重新整理後回到原來的位置，前面幾頁的狀態也接回來；網址列換成別的網址時，舊的紀錄仍留給瀏覽器的上一頁用
     try{
       const o=JSON.parse(sessionStorage.getItem('vet:nav')||'null'),h=cleanH(location.hash.slice(1)),hk=history.state?.k||0;

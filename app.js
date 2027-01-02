@@ -1175,10 +1175,15 @@ const vzT=(t,w)=>`<span>${vzC(t,w)}</span>`;   // 外面多一層，排版的間
 // 連線：同層的分支一律並排，n 格和分支同寬，線從每一格的正中央出來。vm 匯合（上一步是分流）、vd 分流（這一步是分流），中間是主線 va
 // 所以資料裡 f 後面再接一步，就代表每個分支都匯入那一步；只有其中一支會接下去的，寫在那一支自己的 st 裡
 const vzBus=(f,c)=>f?`<div class="vj ${c}" aria-hidden="true">${'<i><b></b></i>'.repeat(f.length)}</div>`:'';
+// 最後一排、每支只有一個結果的分支（end）文字置中。--t 是最長那一支排成一行（標題＋作用點＋說明）要的寬度，欄位比它窄時整排一起分成上下行；
+// --u 是標題和作用點排成一行要的寬度，用法相同。寬度用字數估算
+const vzEnd=F=>{const em=(s,z)=>emW(s||'')*z,ch=(L,z)=>(L||[]).reduce((n,x)=>n+em(x[1]||x.t||x,z)+40,0),h=f=>em(f.h,13.5)+16+ch([].concat(f.g||[]),12.5)+ch(f.w,13),m=g=>Math.ceil(Math.max(...F.map(g)));
+  return`--n:${F.length};--u:${m(f=>f.w||f.g?h(f):0)}px;--t:${m(f=>{const o=f.st[0];return h(f)+10+em(o.t,14)+ch([].concat(o.g||[]),12.5)+ch(o.w,13)+(o.s?em(o.s,13)+8:0)})}px`};
 const vzSt=(L,w=0)=>`<ol class="vf">${L.map((n,i)=>{
   const t=(n.e?vzT(n.e,w):'')+vzX(n.x,w),a=i||t?vzBus(L[i-1]?.f,'vm')+`<div class="va${t?' vw':''}${n.f?' vs':''}">${t&&`<div>${t}</div>`}</div>`+vzBus(n.f,'vd'):'';
   if(n.lp)return`<li class="vl"><i aria-hidden="true">↺</i>${cmpTx(n.lp)}</li>`;
-  return`<li>${a}${n.f?`<div class="vk${n.f.length>2?' v3':''}">${n.f.map(f=>{const o=f.st.length===1&&!f.st[0].e&&!f.st[0].x&&!f.st[0].f&&f.st[0];return`<section class="${o?'o':''}${vzM(f.m||o?.m)}"><h4>${vzT(f.h,1)}${vzG(f.g)}${vzX(f.w,1)}</h4>${o?`<p>${vzT(o.t,1)}${vzG(o.g)}${vzX(o.w,1)}${o.s?`<small>${vzC(o.s,1)}</small>`:''}</p>`:vzSt(f.st,1)}</section>`}).join('')}</div>`:`<div class="vn${n.k?' k':''}${vzM(n.m)}"><b>${vzC(n.t,w)}</b>${vzG(n.g)}${vzX(n.w,w)}${n.s?`<small>${vzC(n.s,w)}</small>`:''}</div>`}</li>`}).join('')}</ol>`;
+  const one=f=>f.st.length===1&&!f.st[0].e&&!f.st[0].x&&!f.st[0].f&&f.st[0],end=!w&&n.f?.every(one)&&L.slice(i+1).every(x=>x.lp);
+  return`<li>${a}${n.f?`<div class="vk${n.f.length>2?' v3':''}${end?` end" style="${vzEnd(n.f)}`:''}">${n.f.map(f=>{const o=one(f);return`<section class="${o?'o':''}${vzM(f.m||o?.m)}"><h4>${vzT(f.h,1)}${end&&(f.g||f.w)?'<i class="br"></i>':''}${vzG(f.g)}${vzX(f.w,1)}</h4>${o?`<p>${vzT(o.t,1)}${vzG(o.g)}${vzX(o.w,1)}${o.s?`<small>${vzC(o.s,1)}</small>`:''}</p>`:vzSt(f.st,1)}</section>`}).join('')}</div>`:`<div class="vn${n.k?' k':''}${vzM(n.m)}"><b>${vzC(n.t,w)}</b>${vzG(n.g)}${vzX(n.w,w)}${n.s?`<small>${vzC(n.s,w)}</small>`:''}</div>`}</li>`}).join('')}</ol>`;
 const vzTr=b=>`<ul class="vt">${b.map(x=>`<li><p class="${vzM(x.m)}"><span class="vc">${cmpTx(x.c)}</span>${x.t?`<b>${cmpTx(x.t)}</b>`:''}${x.s?`<small>${cmpTx(x.s)}</small>`:''}</p>${x.q?`<p class="vq">${vzT(x.q)}</p>`:''}${x.b?vzTr(x.b):''}</li>`).join('')}</ul>`;
 const vizOf=(d,t)=>KBS.flatMap(s=>Object.entries(KB[s]?.viz||{}).filter(([,v])=>v.at.includes(t)||d&&v.u?.includes(d.id)).map(([k,v])=>({k,v,kb:KB[s]})));
 const vizHTML=({k,v,kb})=>`<h3>${cmpTx(v.t)}</h3><figure class="vz" data-viz="${k}" aria-label="${E(v.t)}">${v.st?vzSt(v.st):''}${(v.tr||[]).map(x=>`<p class="vq">${cmpTx(x.q)}</p>${vzTr(x.b)}`).join('')}${v.n?`<p class="vp">${E(v.n)}</p>`:''}<figcaption>整理自${[...new Set(v.r.map(r=>r[0]))].map(b=>`${E(kb.books[b].s)} ${pgText(kb.books[b],[...new Set(v.r.filter(r=>r[0]===b).flatMap(r=>r[1]))].sort((x,y)=>x-y))}`).join('；')}${v.ex?`；教材以外：${v.ex.map(([t,u])=>`<a href="${E(u)}" target="_blank" rel="noopener">${E(t)}</a>`).join('、')}`:''}</figcaption></figure>`;

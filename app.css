@@ -343,12 +343,15 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 .vx{padding:1px 7px;border-radius:5px;font-size:13px;font-weight:400;line-height:1.5;color:var(--ink)}.vx i{margin-right:4px;font-style:normal;font-weight:700}.vx{border:1px solid var(--line2);background:var(--bg)}.vx.m{border-color:var(--co-ink);color:var(--co-ink)}.vx.p{border-color:var(--d1-ink);color:var(--d1-ink)}.vx.z{color:var(--mute2)}
 .vg{padding:0 7px;border:1px solid var(--line2);border-radius:5px;font-size:12.5px;font-weight:400;line-height:1.6;color:var(--mute2)}.vg[class*=m-]{border-color:transparent;background:var(--vb);color:var(--vi);box-shadow:0 0 0 1px var(--bg)}
 .vl{margin-top:8px;padding:5px 10px;border:1px dashed var(--rule);border-radius:6px;color:var(--mute2)}.vl i{margin-right:6px;color:var(--pri-ink)}
+/* 置中：橫跨整張圖的方塊（最外層的 vn、vl）與最後一排的結果（end），和上下箭頭同一個中心軸；分支裡面維持靠左 */
+.vz>.vf>li>.vn,.vz>.vf>.vl,.end>.o,.end>.o h4,.end>.o p{justify-content:center;text-align:center}.vz>.vf>li>.vn :is(b,small),.vz>.vf>.vl{text-wrap:balance}
+.end{--c:calc((100cqi - var(--vgap,10px)*(var(--n) - 1))/var(--n) - var(--vpad,22px))}.end>.o h4{min-width:clamp(0px,calc((var(--t) - var(--c))*999),100%)}.end .br{width:clamp(0px,calc((var(--u) - var(--c))*999),100%);margin-right:-8px}.end>.o h4{row-gap:1px}
 .vz p{margin:0}.vz .vq{margin-bottom:6px;font-weight:600;color:var(--ink)}.vt+.vq,.vf+.vq{margin-top:12px!important}.vt .vt{margin:4px 0 0 6px;padding-left:12px;border-left:1.5px solid var(--rule2)}.vt li{padding:3px 0}.vt li>p{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}.vt li>.vq{margin:3px 0 0;font-size:13px;font-weight:400;color:var(--mute2)}.vt b{font-weight:600}
 .vt p[class*=m-] b{padding:1px 8px;border-radius:5px;background:var(--vb);color:var(--vi)}
 .vc{min-width:5.2em;padding:1px 8px;border-radius:5px;background:var(--vb,var(--sunk));color:var(--vi,var(--ink));text-align:center;font-size:13.5px}
 .vz .vp{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}.vz figcaption{margin-top:6px;font-size:12.5px;color:var(--mute)}
 @container vf (max-width:399px){.va.vw{padding:7px 0 13px}.va.vw.vs{padding-bottom:7px}.va>div{position:relative;z-index:1;justify-content:center;width:fit-content;margin:auto;padding:0 4px;background:var(--bg);text-align:center}}
-@container vz (max-width:519px){.vk,.vj{--vgap:6px}.vk>section,.vk>.o{padding:6px 5px}.vk .vn{padding:4px 6px}.vk .vx{padding-inline:4px}.vk .vx i{margin-right:3px}.vk>[class*=m-] h4>span:first-child{padding-inline:5px}}
+@container vz (max-width:519px){.vk,.vj{--vgap:6px;--vpad:6px}.vk>section,.vk>.o{padding:6px 5px}.vk .vn{padding:4px 6px}.vk .vx{padding-inline:4px}.vk .vx i{margin-right:3px}.vk>[class*=m-] h4>span:first-child{padding-inline:5px}}
 @container vz (max-width:299px){.v3,.vj:has(>:nth-child(3)){--vgap:4px}.v3>section,.v3>.o{padding-inline:3px}.v3 .vn{padding-inline:4px}}
 @media (max-width:480px){.vz{padding-inline:10px}}
 /* 一條知識：句子在左、考過幾場在右，點開後題目在原地展開 */

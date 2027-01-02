@@ -1161,14 +1161,18 @@ const ddSum=(g,vis,hv,sd)=>(g.sum||[]).flatMap((x,i)=>{if(sd(x))return[];const d
    m 配色的語意，由資料指定，不從文字或箭頭猜：acid alk ok bad opp warn 與分類 c1–c4（顏色在 app.css 的 .m-*）。
    寫在節點、分流、判讀樹的分支，或檢驗範圍 g 的 [{t,m}]；分流寫了 m，底下的步驟跟著用，節點自己寫的優先 */
 const VZS={'-':['⊣','抑制','m'],'+':['＋','促進或恢復','p'],0:['×','','z']};
-const vzX=x=>(x||[]).map(([k,t])=>`<span class="vx ${VZS[k][2]}"><i aria-hidden="true">${VZS[k][0]}</i>${VZS[k][1]?`<span class="vh">${VZS[k][1]}：</span>`:''}${cmpTx(t)}</span>`).join('');
+const vzX=(x,w)=>(x||[]).map(([k,t])=>`<span class="vx ${VZS[k][2]}"><i aria-hidden="true">${VZS[k][0]}</i>${VZS[k][1]?`<span class="vh">${VZS[k][1]}：</span>`:''}${cmpTx(t,w)}</span>`).join('');
 const vzM=m=>m?' m-'+m:'';
 const vzG=g=>[].concat(g||[]).map(x=>`<span class="vg${vzM(x.m)}">${cmpTx(x.t||x)}</span>`).join('');
-const vzT=t=>`<span>${cmpTx(t)}</span>`;   // 外面多一層，排版的間距才不會切開詞
-const vzSt=L=>`<ol class="vf">${L.map((n,i)=>{
-  const a=i||n.e||n.x?`<div class="va${i?'':' v0'}">${n.e?vzT(n.e):''}${vzX(n.x)}</div>`:'';
+const vzT=(t,w)=>`<span>${cmpTx(t,w)}</span>`;   // 外面多一層，排版的間距才不會切開詞
+// 連線：同層的分支一律並排，n 格和分支同寬，線從每一格的正中央出來。vm 匯合（上一步是分流）、vd 分流（這一步是分流），中間是主線 va
+// 所以資料裡 f 後面再接一步，就代表每個分支都匯入那一步；只有其中一支會接下去的，寫在那一支自己的 st 裡
+const vzBus=(f,c)=>f?`<div class="vj ${c}" aria-hidden="true">${'<i><b></b></i>'.repeat(f.length)}</div>`:'';
+const vzSt=(L,d=0,w=0)=>`<ol class="vf">${L.map((n,i)=>{
+  const t=(n.e?vzT(n.e,w):'')+vzX(n.x,w),a=i||t?vzBus(L[i-1]?.f,'vm')+`<div class="va${t?' vw':''}${n.f?' vs':''}">${t&&`<div>${t}</div>`}</div>`+vzBus(n.f,'vd'):'';
+  const c=d>0||n.f?.length>2;
   if(n.lp)return`<li class="vl"><i aria-hidden="true">↺</i>${cmpTx(n.lp)}</li>`;
-  return`<li>${a}${n.f?`<div class="vk">${n.f.map(f=>{const o=f.st.length===1&&!f.st[0].e&&!f.st[0].x&&!f.st[0].f&&f.st[0];return`<section class="${o?'o':''}${vzM(f.m||o?.m)}"><h4>${vzT(f.h)}${vzG(f.g)}${vzX(f.w)}</h4>${o?`<p>${vzT(o.t)}${vzG(o.g)}${vzX(o.w)}${o.s?`<small>${cmpTx(o.s)}</small>`:''}</p>`:vzSt(f.st)}</section>`}).join('')}</div>`:`<div class="vn${n.k?' k':''}${vzM(n.m)}"><b>${cmpTx(n.t)}</b>${vzG(n.g)}${vzX(n.w)}${n.s?`<small>${cmpTx(n.s)}</small>`:''}</div>`}</li>`}).join('')}</ol>`;
+  return`<li>${a}${n.f?`<div class="vk">${n.f.map(f=>{const o=f.st.length===1&&!f.st[0].e&&!f.st[0].x&&!f.st[0].f&&f.st[0];return`<section class="${o?'o':''}${vzM(f.m||o?.m)}"><h4>${vzT(f.h,c)}${vzG(f.g)}${vzX(f.w,c)}</h4>${o?`<p>${vzT(o.t,c)}${vzG(o.g)}${vzX(o.w,c)}${o.s?`<small>${cmpTx(o.s,c)}</small>`:''}</p>`:vzSt(f.st,d+1,c)}</section>`}).join('')}</div>`:`<div class="vn${n.k?' k':''}${vzM(n.m)}"><b>${cmpTx(n.t,w)}</b>${vzG(n.g)}${vzX(n.w,w)}${n.s?`<small>${cmpTx(n.s,w)}</small>`:''}</div>`}</li>`}).join('')}</ol>`;
 const vzTr=b=>`<ul class="vt">${b.map(x=>`<li><p class="${vzM(x.m)}"><span class="vc">${cmpTx(x.c)}</span>${x.t?`<b>${cmpTx(x.t)}</b>`:''}${x.s?`<small>${cmpTx(x.s)}</small>`:''}</p>${x.q?`<p class="vq">${vzT(x.q)}</p>`:''}${x.b?vzTr(x.b):''}</li>`).join('')}</ul>`;
 const vizOf=(d,t)=>KBS.flatMap(s=>Object.entries(KB[s]?.viz||{}).filter(([,v])=>v.at.includes(t)||d&&v.u?.includes(d.id)).map(([k,v])=>({k,v,kb:KB[s]})));
 const vizHTML=({k,v,kb})=>`<h3>${cmpTx(v.t)}</h3><figure class="vz" data-viz="${k}" aria-label="${E(v.t)}">${v.st?vzSt(v.st):''}${(v.tr||[]).map(x=>`<p class="vq">${cmpTx(x.q)}</p>${vzTr(x.b)}`).join('')}${v.n?`<p class="vp">${E(v.n)}</p>`:''}<figcaption>整理自${[...new Set(v.r.map(r=>r[0]))].map(b=>`${E(kb.books[b].s)} ${pgText(kb.books[b],[...new Set(v.r.filter(r=>r[0]===b).flatMap(r=>r[1]))].sort((x,y)=>x-y))}`).join('；')}${v.ex?`；教材以外：${v.ex.map(([t,u])=>`<a href="${E(u)}" target="_blank" rel="noopener">${E(t)}</a>`).join('、')}`:''}</figcaption></figure>`;
@@ -1196,9 +1200,10 @@ const rxBook=(x,vis)=>{const F=RXF.filter(([k])=>x[k]?.length&&!rxHid(x,k,vis));
 /* ── 三、易混淆比較：科目學習的「易混淆比較」和這裡用同一份表格 ── */
 // 換行：英文單字與括號不拆開（樣式見 .kxct），六個字以內的短句整句留在同一行；長句裡的中文詞、劑量（6 mg/kg）、
 // 數字加單位（4–6 小時）、T 細胞、維生素 B12、COX-2、Na+–K+–2Cl−、P-醣蛋白、hydrocortisone＝1 也不拆。放不下時表格自己左右滑。
+// cut＝true：欄位很窄時（圖解三個以上的分支、分支裡再分流）短句也可以在詞與詞之間換行
 // 比較表的標題與小字（cmpList）、沒有表格的科目的比較標題（pairList）也用 cmpTx
 const KEEPW=/(\d[\d.,–-]* [mμkc]?[gLm]\b(?:\/\w+)*|[A-Za-z]+＝\d[\d.]*|[A-Za-z]{2,} ?(?:等(?=）)|[屬科](?![\u4e00-\u9fff])|\d{1,2}(?=）)))|(\d[\d.,–-]* ?|[A-Za-zα-ω] |[\wα-ω]{1,3}[-–])?(?:([\u4e00-\u9fff]*(?:維生素|疱疹))( [A-Z]\d*(?![\wα-ω+–-])(?: ?等(?=）))?)|([\u4e00-\u9fff]+))|([\wα-ω+−⁺⁻]+(?:[-–][\wα-ω+−⁺⁻]+)+)|[A-Za-zα-ω][\wα-ω]*/gi,keepw=(h,c='')=>`<span class="keepw${c}">${h}</span>`;
-const cmpTx=s=>emW(s)<=6?keepw(E(s)):E(s).replace(/第 (?=\d)/g,'第\u00a0').replace(KEEPW,(m,dose,pre='',vit,post='',run,hy)=>{
+const cmpTx=(s,cut)=>emW(s)<=6&&cut!==true?keepw(E(s)):E(s).replace(/第 (?=\d)/g,'第\u00a0').replace(KEEPW,(m,dose,pre='',vit,post='',run,hy)=>{
   const zh=vit||run;if(!zh)return dose||hy?.split(/[-–]/).some(x=>x.length<4)?keepw(m,dose&&/^[a-z]+[^＝]+$/i.test(m)?' etc':''):m;
   const u=/^\d/.test(pre)&&zh.match(ZHU)?.[0]||'',W=[...u?[u]:[],...u===zh?[]:zhCut(zh.slice(u.length))];
   W[0]=pre+W[0];W[W.length-1]+=post;return W.map(w=>w.length>1?keepw(w):w).join('')});

@@ -322,6 +322,20 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 .fq{margin-top:28px;border-block:1px solid var(--line)}.fq>summary{display:flex;justify-content:space-between;min-height:48px;font-size:15.5px;font-weight:600;color:var(--ink)}.fq h3{margin:16px 0 4px;font-size:13.5px;color:var(--mute2)}.fq .fb{padding-bottom:16px}.fq .dots{margin-top:14px}
 .ks>.fo{margin-top:8px}.ks .rep+.rel{margin-top:14px}
 .fin{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:20px;font-size:14px;color:var(--mute2)}
+/* 圖解：步驟流程（vf）與判讀樹（vt）。分流 vk 在窄畫面排成單欄；顏色只標關鍵一步與抑制、促進 */
+.vz{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:14px;line-height:1.55;color:var(--ink);container:vz/inline-size}
+.vf,.vt{margin:0;padding:0;list-style:none}.vz h4{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0 0 6px;font-size:13.5px;font-weight:600;color:var(--pri-ink)}
+.va{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;min-height:17px;margin-left:13px;padding:2px 0 2px 15px;background:linear-gradient(var(--rule2),var(--rule2)) 0 0/1.5px calc(100% - 4px) no-repeat;position:relative;font-size:13px;color:var(--mute2)}
+.va::before{content:"";position:absolute;left:-3.25px;bottom:1px;border:4px solid transparent;border-top:6px solid var(--rule);border-bottom:0}.v0{padding-top:0}
+.vn{display:flex;flex-wrap:wrap;align-items:center;gap:1px 8px;padding:5px 10px;border-radius:6px;background:var(--sunk)}.vn b{font-weight:500}.vn small,.vt small{font-size:13px;color:var(--mute2)}.vn.k{background:var(--pri-tint)}.vn.k b{font-weight:600;color:var(--pri-ink)}
+.vk{display:grid;gap:8px}.vk>.o{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;padding-block:6px}.vk>.o h4{margin:0}.vk>section{min-width:0;padding:8px 10px 10px;border:1px solid var(--line);border-radius:8px}
+.vx{padding:1px 7px;border-radius:5px;font-size:13px;line-height:1.5;color:var(--ink)}.vx i{margin-right:4px;font-style:normal;font-weight:700}.vx.m{background:var(--co-tint);color:var(--co-ink)}.vx.p{background:var(--d1);color:var(--d1-ink)}.vx.z{border:1px solid var(--line2);color:var(--mute2)}
+.vg{padding:0 7px;border:1px solid var(--line2);border-radius:5px;font-size:12.5px;font-weight:400;line-height:1.6;color:var(--mute2)}
+.vl{margin-top:8px;padding:5px 10px;border:1px dashed var(--rule);border-radius:6px;color:var(--mute2)}.vl i{margin-right:6px;color:var(--pri-ink)}
+.vz p{margin:0}.vz .vq{margin-bottom:6px;font-weight:600;color:var(--ink)}.vt+.vq{margin-top:12px!important}.vt .vt{margin:4px 0 0 6px;padding-left:12px;border-left:1.5px solid var(--rule2)}.vt li{padding:3px 0}.vt li>p{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}.vt li>.vq{margin:3px 0 0;font-size:13px;font-weight:400;color:var(--mute2)}.vt b{font-weight:600}
+.vc{min-width:5.2em;padding:1px 8px;border-radius:5px;background:var(--sunk);text-align:center;font-size:13.5px}
+.vz .vp{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}.vz figcaption{margin-top:6px;font-size:12.5px;color:var(--mute)}
+@container vz (min-width:520px){.vk{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
 /* 一條知識：句子在左、考過幾場在右，點開後題目在原地展開 */
 .book+.note,.scroll+.note{margin-top:8px}
 .kns{border-top:1px solid var(--line)}.kns>.kn{border-bottom:1px solid var(--line)}

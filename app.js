@@ -483,13 +483,13 @@ function synM(){
     const L=[d.zh,...(d.en||'').split(/[/／]/),...(d.en?.match(/[（(]([A-Za-z][A-Za-z' .-]{3,})[）)]/g)||[]).map(x=>x.slice(1,-1)),...[d.ab,d.n_al,d.n_tw,d.n_old,d.n_tr].flatMap(x=>x||[]),...d.n_sci?.length===1?d.n_sci:[],...AL.u[d.id]||[]];
     d.nm=[...new Set(L.map(nmOf))].filter(x=>x.length>1&&!no.has(x));for(const n of d.nm)SYN.get(n)?.push(d.id)??SYN.set(n,[d.id]);
   }
-  for(const g of AL.w){const a=g.map(norm);for(const x of a)W.set(x,a)}SYN.W=W;TKC=new Map;DICT=null;return SYN;
+  for(const g of AL.w){const a=g.map(norm);for(const x of a)W.set(x,a)}SYN.W=W;SYN.Z=(AL.z||[]).flatMap(([a,b])=>{a=norm(a);b=norm(b);return[[a,b],[b,a]]});TKC=new Map;DICT=null;return SYN;
 }
 /* 一個詞和它的同義說法。同一個縮寫指好幾個單元時（例如 ADV），只用它們共同的名稱，不把不同的病或藥當成同一個 */
 function expand(n,w){
-  const S=synM(),ids=S.get(n)||[],L=ids.map(i=>DIS[i].nm),g=S.W.get(n),A=[mkA(n,!!g&&/^[a-z]{1,3}$/.test(n))],sp=w&&w!==n&&/[a-z]{2,}-[a-z]{2,}/.test(w)?norm(w.replace(/-/g,' ')):n.replace(/^(alpha|beta)(\d?)([a-z]{4,})$/,'$1$2 $3');
+  const S=synM(),z=S.Z.filter(([a])=>n!==a&&n.includes(a)).map(([a,b])=>n.replace(a,b)),ids=[...new Set([n,...z].flatMap(x=>S.get(x)||[]))],L=ids.map(i=>DIS[i].nm),g=S.W.get(n),A=[mkA(n,!!g&&/^[a-z]{1,3}$/.test(n))],sp=w&&w!==n&&/[a-z]{2,}-[a-z]{2,}/.test(w)?norm(w.replace(/-/g,' ')):n.replace(/^(alpha|beta)(\d?)([a-z]{4,})$/,'$1$2 $3');
   if(sp!==n)A.push(mkA(sp));
-  for(const x of[...L.length?L[0].filter(x=>L.every(y=>y.includes(x))):[],...g||[]])if(!A.some(a=>a.s===x)&&!/^[a-z]{1,2}$/.test(x))A.push(mkA(x,/^[a-z]{3,4}$/.test(x)));
+  for(const x of[...L.length?L[0].filter(x=>L.every(y=>y.includes(x))):[],...g||[],...z])if(!A.some(a=>a.s===x)&&!/^[a-z]{1,2}$/.test(x))A.push(mkA(x,/^[a-z]{3,4}$/.test(x)));
   return{t:n,A,ids};
 }
 // 把搜尋字串切成幾個詞：空白分開的詞都要符合，同一個詞的同義說法擇一；英文和中文相連時分開；幾個英文字合起來剛好是一個名稱時不拆
@@ -603,8 +603,9 @@ const sheetBtn=(k,t,n)=>`<button class="cbtn${n?' on':''}" data-a="flt" data-v="
 /* ───────── 單元清單共用的列 ───────── */
 const kindOf=d=>E(M.kinds?.[d.ty||'dis']??'疾病');
 // 單元名稱旁的英文：英文名和顯示的名稱一樣時（多數藥物）不重複列；g 是「不分動物」時也不顯示動物別
-const noDup=(d,v)=>{const h=new Set([d.zh,d.en||''].map(x=>x.trim().toLowerCase())),s=new Set;return(v||[]).filter(x=>{const k=String(x).trim().toLowerCase();return k&&!h.has(k)&&!s.has(k)&&s.add(k)})};   // 名稱清單去掉頁首已有的名稱與重複的
-const sameEn=d=>!!d.en&&[d.zh,d.zh.replace(/（.*/,'')].some(x=>x.trim().toLowerCase()===d.en.trim().toLowerCase()),spOf=d=>d.g&&d.g!=='不分動物'?d.g:'';
+const zhP=d=>[d.zh,...d.zh.split(/[（），、]/)].filter(Boolean);   // 標題和括號裡並列的名稱：Warfarin（殺鼠靈）、永存性動脈導管（開放性動脈導管，PDA）
+const noDup=(d,v)=>{const h=new Set([...zhP(d),d.en||''].map(x=>x.trim().toLowerCase())),s=new Set;return(v||[]).filter(x=>{const k=String(x).trim().toLowerCase();return k&&!h.has(k)&&!s.has(k)&&s.add(k)})};   // 名稱清單去掉頁首已有的名稱與重複的
+const sameEn=d=>!!d.en&&zhP(d).some(x=>x.trim().toLowerCase()===d.en.trim().toLowerCase()),spOf=d=>d.g&&d.g!=='不分動物'?d.g:'';
 const enShort=d=>{const e=sameEn(d)?'':(d.en||'').split(/[,，;；(（]/)[0].trim(),a=(d.ab||[])[0];return a&&!(e||d.zh).toLowerCase().includes(a.toLowerCase())?(e?e+'，':'')+a:e};
 // 搜尋標記：q 是搜尋字串或 tk() 切好的詞，每個詞（含同義詞）分別標亮。mk 用在句子；mkT 用在名稱，先照 cmpTx 切好詞，再標出符合的字
 const mk=(s,q)=>{const m=hiAt(s,q);if(!m)return E(s);let o='',i=0;while(i<s.length){let j=i+1;while(j<s.length&&m[j]===m[i])j++;o+=m[i]?`<mark>${E(s.slice(i,j))}</mark>`:E(s.slice(i,j));i=j}return o};
@@ -1892,7 +1893,7 @@ function notePop(id){
 const topsOf=id=>TOP[id]?[id]:(CHAP[id]||SEC[id]).topics.map(t=>t.id);
 const nz=s=>noNo(s).replace(/（[^）]*）/g,'').trim();
 // 資料裡只有「章」有自己的英文名。細項借用同名單元的英文，沒有就不顯示，不拿上一層的代替
-const topEn=id=>{if(CHAP[id])return CHAP[id].en||'';const n=nz(node(id).name),d=DL.find(d=>!MG[d.id]&&nz(d.zh)===n);return d&&!sameEn(d)?d.en||'':''};
+const topEn=id=>{if(CHAP[id])return CHAP[id].en||'';const n=nz(node(id).name),d=DL.find(d=>!MG[d.id]&&nz(d.zh)===n)||DL.find(d=>!MG[d.id]&&(d.n_al||[]).some(x=>nz(x)===n));return d&&nz(d.en||'')!==n?d.en||'':''};
 const chF=id=>{const t=pg.st;return{...F0,topic:t.t||id,wide:t.w||'',dis:t.u||'',own:t.u&&!t.uf?'1':'',lv:t.u?'P':'',fc:t.fc||'',sort:t.so||'new',seed:t.seed}};
 const fxN=(n,by,core,m)=>`<span>${core?'核心題':'題目'} <b>${nf(n)}</b></span><span>考過 <b>${nEx(by)}</b>／${m||EX.length} 場</span>`;
 // 考過兩場以上、或對照過教材的考點

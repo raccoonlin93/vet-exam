@@ -294,7 +294,7 @@ function setup(meta,idx,dis){
   IDX=idx;KPI={};KTP={};for(const r of idx)for(const c of r.kp||[])(KPI[c]??=[]).push(r.i);for(const c in KPI)(KTP[kpTop(c)]??=[]).push(c);KBS=SUB.map(s=>s[0]).filter(s=>idx.some(r=>r.s===s&&r.kv));
   for(const[s]of SUB)FULL[s]=idx.every(r=>r.s!==s||r.v);DONE=SUB.every(s=>FULL[s[0]]);Y=[...new Set(M.exams.map(e=>e.y))].sort((a,b)=>a-b);setY(S.yr?.[0],S.yr?.[1]);
   const l=S.learn;if(l.kch!=='tox'&&CHAP[l.kch]?.s!==l.sub)l.kch='';if(CHAP[l.cch]?.s!==l.sub)l.cch='';
-  const f=S.bank;if(f.topic&&!TOP[f.topic]&&!SEC[f.topic]&&!CHAP[f.topic])f.topic='';if(f.dis&&!DIS[f.dis])f.dis='';if(f.sim&&!BY[f.sim]&&!XK[f.sim]&&!IDX.some(r=>r.k===f.sim))f.sim='';
+  const f=S.bank;f.sim=KG.al[f.sim]||f.sim;if(f.topic&&!TOP[f.topic]&&!SEC[f.topic]&&!CHAP[f.topic])f.topic='';if(f.dis&&!DIS[f.dis])f.dis='';if(f.sim&&!BY[f.sim]&&!XK[f.sim]&&!IDX.some(r=>r.k===f.sim))f.sim='';
 }
 const byNew=(a,b)=>EXI[b.e].k-EXI[a.e].k||SI[a.s]-SI[b.s]||a.n-b.n;
 const exName=id=>EXI[id]?.label??id;
@@ -782,7 +782,7 @@ function wrongBox(r){
   if(!hasKx(r))h=r.p?`<p class="kxh2"><small>考點</small>${nmTi(pNm(r))}</p>`:'';
   else if(!open){
     if(!kb||!x)Promise.all([loadKB(r.s),loadKX(i)]).then(()=>{if(lv0(i))footUp(i)},()=>toast('教材資料載入失敗，請檢查網路後再試'));
-    const kp=r.k&&kb?.kp[kb.q[i]?.[1][0]],t=kp?.[0]||x?.t;h=`<p class="kxh1">這題要記住</p>${t?`<p class="kxh2">${E(t)}</p>`:'<p class="kxh2 mute">載入中</p>'}${kb&&x?mainPg(r,x,kb):''}`;
+    const kp=r.k?.[0]==='K'&&kb?.kp[kb.q[i]?.[1][0]],t=kp?.[0]||x?.t;h=`<p class="kxh1">這題要記住</p>${t?`<p class="kxh2">${E(t)}</p>`:'<p class="kxh2 mute">載入中</p>'}${kb&&x?mainPg(r,x,kb):''}`;
   }
   return`<aside class="kxh${open?' op':''}">${ok?'<p class="kxh0">這個知識點還不穩</p>':`<p class="kxh0"><span>你選 <b class="w">${lv}</b></span><span>正確答案 <b>${ansL(q)}</b></span></p>`}${h}${n?`<p class="kxh4"><button class="kxqa" data-a="same">練習其餘 ${n} 題（${inSc(cur.o.z)?scN(cur.o.z):''}${simT(r)}）</button></p>`:''}</aside>`;
 }
@@ -1078,9 +1078,10 @@ function knRows(A,n,o,me=[]){
    kg 主題→考點（鍵值和 r.k 相同），核心單元不能代表真正在考的主題時才寫，「-」是確定自己一組的；
    fp 逐對確認過的正反互換［題號, 題號］；vk 逐題確認過都在考同一句知識的考點（鍵值和 r.k 相同）；
    tt 顯示標題（代碼→標題）：不同知識點的考點名稱一樣時用來分辨，由私人工作專案的 tools/kptitle.py 產生，不要手改；
+   al 合併過的知識點（舊代碼→現在的代碼）：只用來讓舊的清單位置仍打得開，題目資料已經是新代碼；
    tp 只是同主題的綜合題（綜合敘述、辨識），各題的關鍵不同：不算同一個知識，不進「考過兩場以上的知識」、跨科知識與反覆出題，另外列 */
-let KG={ok:new Set,nm:{},of:{},fp:{},vk:new Set,tp:new Set,tt:{}};
-const kgSet=d=>{const fp={};for(const[a,b]of d.fp||[]){(fp[a]??=[]).push(b);(fp[b]??=[]).push(a)}KG={fp,tt:d.tt||{},vk:new Set(d.vk),tp:new Set(d.tp),ok:new Set(d.ok),nm:d.nm||{},of:Object.fromEntries(Object.entries(d.kg||{}).flatMap(([g,L])=>L.map(k=>[k,g])))}};
+let KG={ok:new Set,nm:{},of:{},fp:{},vk:new Set,tp:new Set,tt:{},al:{}};
+const kgSet=d=>{const fp={};for(const[a,b]of d.fp||[]){(fp[a]??=[]).push(b);(fp[b]??=[]).push(a)}KG={fp,tt:d.tt||{},al:d.al||{},vk:new Set(d.vk),tp:new Set(d.tp),ok:new Set(d.ok),nm:d.nm||{},of:Object.fromEntries(Object.entries(d.kg||{}).flatMap(([g,L])=>L.map(k=>[k,g])))}};
 const kgMap=kb=>kb.gk??=Object.fromEntries(Object.entries(kb.kg||{}).flatMap(([g,L])=>L.map(c=>[c,g])));
 const kgOf=x=>{if(x.cs)return XK[x.k][3]||kgUnit(x);const kb=x.c&&KB[kpSub(x.c)],g=kb&&kgMap(kb)[x.c]||KG.of[x.k];return g==='-'?'':g||kgUnit(x)};
 /* 題目過半掛著同一個單元才算，底下還有單元的大類不算；檢驗、觀念、法規這類單元還要名稱裡真的提到它，或是它單獨一個而且列在 KG.ok。
@@ -3035,7 +3036,7 @@ const sqAdd=()=>{const q=(pg.st.q||'').trim();if(pg.b==='search'&&q){S.sq=[q,...
 function openA(a){
   const d=a.dataset,h=a.getAttribute('href').slice(1),st={},o=d.c&&store.get('pos',{})[h];
   if(o){ny=o;Object.assign(st,o.st,{ia:0,kc:0});delete st.sa}else if(d.c&&visits().find(v=>v.h===h)?.x==='q')st.tab='q';
-  if(d.tab)st.tab=d.tab;if(d.own)st.own='1';if(d.kx)st.kx=d.kx;if(d.u){st.u=d.u;st.tab??='q'}
+  if(d.tab)st.tab=d.tab;if(d.own)st.own='1';if(d.kx)st.kx=d.kx;if(KG.al[st.kx])st.kx=KG.al[st.kx];if(d.u){st.u=d.u;st.tab??='q'}
   if(!o){const v=d.sub??subFrom(a,h);if(v)st.sub=v}if(d.go)st.go=d.go;
   if(!st.tab&&/^(ch|disease)-/.test(h)&&(pg.b==='bank'||pg.b==='list'))st.tab='q';
   closePop();root.classList.remove('po');nav(h,Object.keys(st).length?st:null);if(pg.b==='search')$('#sq')?.focus();if(d.nt){const b=$('.nb',view);if(b)act.note(b.dataset.v,b)}
@@ -3135,7 +3136,7 @@ async function start(d){
       const o=JSON.parse(sessionStorage.getItem('vet:nav')||'null'),h=cleanH(location.hash.slice(1)),hk=history.state?.k||0;
       seq=hk;   // 編號接著用，登出清掉紀錄後，瀏覽器的上一頁才不會對到別筆
       if(o&&Date.now()-o.at<432e5){
-        seq=Math.max(o.seq,hk);ln=o.ln;for(const q of o.pgs)PGS.set(q.k,/^(top|stats)$/.test(q.sec)?{...q,sec:'learn'}:q);
+        seq=Math.max(o.seq,hk);ln=o.ln;for(const q of o.pgs){const t=q.st||{},f=t.f;if(f?.sim)f.sim=KG.al[f.sim]||f.sim;for(const x of['kx','kk'])if(KG.al[t[x]])t[x]=KG.al[t[x]];PGS.set(q.k,/^(top|stats)$/.test(q.sec)?{...q,sec:'learn'}:q)}   // 知識點合併前的舊代碼換成現在的
         const p=[PGS.get(hk),PGS.get(o.k)].find(p=>p&&p.h===h),i=p&&p.k===hk?(o.trail||[]).lastIndexOf(hk):-1;
         if(p){trail=i<0?[p.k]:o.trail.slice(0,i+1);try{history.replaceState({k:p.k},'')}catch{}pg={k:-1,h:null,st:{},op:{}}}
       }

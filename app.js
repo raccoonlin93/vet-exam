@@ -686,7 +686,7 @@ function panels(r,q,o,m,x){
   // 考點與分類：考點、主要與次要章節、分類修改。還沒作答也直接開。
   // 有教材解析的題目，相關單元列在解析裡的「相關考點、疾病與藥物」，這裡不重複；其他科沒有那一塊，單元仍列在這裡
   if(o.tg){const was=cur.o.set&&r.v&&OLD&&(OLD[i]||[[],[]]),st=[status(r),r.fl?`待確認：${E(r.fl)}`:''].filter(Boolean).join('；');
-    h.push(box('考點與分類',`${r.p?`<p class="kp"><b>${E(!r.ed&&KG.tt[r.k]||r.p)}</b>${r.f?`<span>${FN[r.f]}</span>`:''}</p>`:''}${r.kv?'':`<div class="chips">${relChips(r,o.op)}</div>`}<div class="chips">${tChip(r.t)}${r.T.map(t=>tChip(t,'也屬於')).join('')}${r.U.map(t=>tChip(t,'次要章節')).join('')}</div>${was?`<p class="note">校正前：主角 ${was[0].map(uname).map(E).join('、')||'無'}；提及 ${was[1].map(uname).map(E).join('、')||'無'}</p>`:''}<p class="note">${st?st+'。':''}<button class="lk" data-a="pan" data-v="ed">${o.ed?'收起分類說明':'分類說明與修改'}</button></p>${o.ed?editor(r):''}`,'tg'))}
+    h.push(box('考點與分類',`${r.p?`<p class="kp"><b>${nmTi(pNm(r))}</b>${r.f?`<span>${FN[r.f]}</span>`:''}</p>`:''}${r.kv?'':`<div class="chips">${relChips(r,o.op)}</div>`}<div class="chips">${tChip(r.t)}${r.T.map(t=>tChip(t,'也屬於')).join('')}${r.U.map(t=>tChip(t,'次要章節')).join('')}</div>${was?`<p class="note">校正前：主角 ${was[0].map(uname).map(E).join('、')||'無'}；提及 ${was[1].map(uname).map(E).join('、')||'無'}</p>`:''}<p class="note">${st?st+'。':''}<button class="lk" data-a="pan" data-v="ed">${o.ed?'收起分類說明':'分類說明與修改'}</button></p>${o.ed?editor(r):''}`,'tg'))}
   if(o.kb&&r.kv)h.push(kbPanel(r,q,o));   // 還沒作答也直接開，不再多問一次
   if(o.ex)h.push(box('Claude 解析',`<div class="txt" id="ex-${i}">${E(x||o.txt||'')}</div><p class="note">由 Claude 產生，未經查證，請核對課本。</p>`,'ex'));
   return h.join('');
@@ -779,7 +779,7 @@ const mates=(r,z)=>{const ok=inSc(z);return((ok?RK[r.k]:UK[ek(r)])||[]).filter(y
 function wrongBox(r){
   const i=r.i,la=get('ans',i),a=mxIs(i)&&la?.t!==cur.o.mx.te?null:la,q=TXT[i],lv=lv0(i),ok=isOk(q,lv);if(ok&&!(r.kv&&a?.m>=2))return'';
   const n=mates(r,cur.o.z).length,kb=KB[r.s],x=KX[i],open=pg.op[i]?.kb;let h='';
-  if(!hasKx(r))h=r.p?`<p class="kxh2"><small>考點</small>${E(r.p)}</p>`:'';
+  if(!hasKx(r))h=r.p?`<p class="kxh2"><small>考點</small>${nmTi(pNm(r))}</p>`:'';
   else if(!open){
     if(!kb||!x)Promise.all([loadKB(r.s),loadKX(i)]).then(()=>{if(lv0(i))footUp(i)},()=>toast('教材資料載入失敗，請檢查網路後再試'));
     const kp=r.k&&kb?.kp[kb.q[i]?.[1][0]],t=kp?.[0]||x?.t;h=`<p class="kxh1">這題要記住</p>${t?`<p class="kxh2">${E(t)}</p>`:'<p class="kxh2 mute">載入中</p>'}${kb&&x?mainPg(r,x,kb):''}`;
@@ -942,6 +942,7 @@ const kqs=x=>x.cs?x.c?XK[x.k][2]:[]:KPI[x.c]||[];   // 算掌握度用的題目
 /* 清單上的名稱：先用逐條指定的標題（KG.tt），再用共同知識的名稱，其餘取這個代碼底下最多題目用的考點名稱。
    一律看全部年度、整組的題目（pRows），不看目前的範圍，同一條知識才不會換了年度、科目或排序就換名稱 */
 let nmV=-1,nmQ={};
+const pNm=r=>!r.ed&&KG.tt[r.k||r.i]||r.p;   // 單獨一題顯示的考點名稱：有指定標題就用標題；自己改過分類的題目用自己的名稱
 const pRows=k=>{if(nmV!==ver){nmV=ver;nmQ={};for(const r of IDX)if(r.k&&r.p)(nmQ[r.k]??=[]).push(r);for(const q in nmQ)nmQ[q].sort(byNew)}return nmQ[k]||[]};
 const topP=Q=>{const c={};for(const r of Q)if(r.p)c[r.p]=(c[r.p]||0)+1;return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||''},anyName=x=>plain(TXT[x.L[0]?.i]).slice(0,60)||'同一題';
 const knName=x=>{if(KG.tt[x.k])return KG.tt[x.k];if(XK[x.k])return XK[x.k][0];const Q=pRows(x.k);if(x.kp&&Q.some(r=>/綜合/.test(r.p)))return x.kp[0];return topP(Q.length?Q:x.rel)||anyName(x)};
@@ -973,7 +974,8 @@ function kpPages(kb,c){
   return Object.values(top);
 }
 const knSay=x=>emph(x.kp[0],reOf([...new Set(x.L.flatMap(r=>r.P))]));
-const knTi=(x,full)=>{if(full&&x.kp)return knSay(x);const[a,...b]=knName(x).split('｜');return cmpTx(a)+b.map(t=>`｜<span class="kch">${cmpTx(t)}</span>`).join('')};   // ｜後面的限定詞放不下時整段換行
+const nmTi=(n,f=cmpTx)=>{const[a,...b]=n.split('｜');return f(a)+b.map(t=>`｜<span class="kch">${f(t)}</span>`).join('')};
+const knTi=(x,full)=>full&&x.kp?knSay(x):nmTi(knName(x));   // ｜後面的限定詞放不下時整段換行
 /* 展開中的知識點與同考點清單上方的那一塊：核心知識、教材位置、補充，下面直接接題目。
    o.full 標題已經寫出整句，不再重複；o.btn 帶清單的答案按鈕；o.add 補充 */
 function knTop(x,o){
@@ -1556,7 +1558,7 @@ function findUnits(q){
 // 英文名只有「章」是自己的；節與細項的 en 是上一層的，不拿來比對
 const findCh=q=>{const c=tcount(),A=[],{n:w,T}=tk(q);for(const o of[CHAP,SEC,TOP])for(const k in o){const n=o[k];if(o===TOP&&n.g&&!inSec(n))continue;const z=n.N??=norm(n.name),b=n.Nb??=norm(noNo(n.name)),e=o===CHAP?norm(n.en||''):'';
   const s=b===w?5:b.startsWith(w)?4:z.includes(w)?3:e.includes(w)&&w.length>2?2:fit(T,z+' ¦ '+e,()=>norm(chain(k).slice(0,-1).map(y=>node(y).name).join(' ¦ '))).all?1:0;if(s)A.push({k,s,n:c[k]?.n||0})}return A.sort((a,b)=>b.s-a.s||b.n-a.n)};
-const pN=r=>r.pN?.[0]===r.p?r.pN[1]:(r.pN=[r.p,norm(r.p)])[1];
+const pN=r=>{const n=pNm(r),t=n===r.p?n:r.p+' ¦ '+n;return r.pN?.[0]===t?r.pN[1]:(r.pN=[t,norm(t)])[1]};
 const findK=q=>{const G={},{T}=tk(q),m=T.length>1;for(const r of RX)if(r.p&&(!r.kp||r.ed&&r.p!==r.b.p)&&fit(T,pN(r),m&&(()=>r.pc??=ctxN(r,r.t))).all)(G[ek(r)||r.i]??=[]).push(r);return Object.entries(G).map(([k,a])=>{a=(XK[k]?[...UK[k]]:a).sort(byNew);return{k,a,e:new Set(a.map(r=>r.e)).size}}).sort((a,b)=>b.e-a.e||b.a.length-a.a.length)};
 // 完整觀念與比較表：只在輸入好幾個詞時找，詞要落在同一段（或這個主題的名稱）
 function findGd(T){
@@ -1611,8 +1613,8 @@ function sres(){
   return hintHTML(q,T)+(best?bestHTML(best,T):'')+(ch1?P.c:'')+(multi?P.k+P.i+P.a:P.a)+(ch1?'':P.c)+(multi?'':P.k)+P.b+(wt?wait('教材知識載入中'):'')+(srBad?'<p class="note">部分資料載入失敗，結果可能不完整。<button class="lk" data-a="srt">重新載入</button></p>':'')
    +`<section id="qhit">${qhit(q)}</section>`+(none&&!wt?partHTML(q,T):'');
 }
-const kpRow=(x,T)=>{const t=kpTop(x.k);const tt=KG.tt['K'+x.k];return`<li><a href="#ch-${t}" data-tab="k" data-kx="K${x.k}"><span class="tx"><b>${mk(x.v[0],T)}</b><small>${SN[x.s][1]}　${mkT(TOP[t]?.name||'',T)}${tt?`　${mkT(tt,T)}`:''}</small></span><span class="n">${knN(x.x)}</span></a></li>`};
-const kRow=(x,T)=>`<li><button data-a="kgo" data-v="${E(x.k)}" data-ids="${x.a.length>1?'':x.a[0].i}"><span class="tx"><b>${mk((x.a.find(r=>r.p&&fit(T,pN(r)).a===T.length)||x.a.find(r=>r.p&&fit(T,pN(r)).a)||x.a[0]).p,T)}</b><small>${[...new Set(x.a.map(r=>SN[r.s][1]))].join('、')}</small></span><span class="n">${KG.tp.has(x.k)?`同主題 ${x.a.length} 題`:knCt(x.e,x.a.length)}</span></button></li>`;
+const kpRow=(x,T)=>{const t=kpTop(x.k);const tt=KG.tt['K'+x.k];return`<li><a href="#ch-${t}" data-tab="k" data-kx="K${x.k}"><span class="tx"><b>${mk(x.v[0],T)}</b><small>${SN[x.s][1]}　${mkT(TOP[t]?.name||'',T)}${tt?`　${nmTi(tt,t=>mkT(t,T))}`:''}</small></span><span class="n">${knN(x.x)}</span></a></li>`};
+const kRow=(x,T)=>`<li><button data-a="kgo" data-v="${E(x.k)}" data-ids="${x.a.length>1?'':x.a[0].i}"><span class="tx"><b>${nmTi(pNm(x.a.find(r=>r.p&&fit(T,pN(r)).a===T.length)||x.a.find(r=>r.p&&fit(T,pN(r)).a)||x.a[0]),t=>mkT(t,T))}</b><small>${[...new Set(x.a.map(r=>SN[r.s][1]))].join('、')}</small></span><span class="n">${KG.tp.has(x.k)?`同主題 ${x.a.length} 題`:knCt(x.e,x.a.length)}</span></button></li>`;
 // 結果上方的提示：拼字建議、一起找的同義名稱、缺年度的題號。都只是提示，不改輸入的字
 function hintHTML(q,T){
   const X=XQC[0]===q&&XQC[1]?.hint?XQC[1]:null,sp=spell(T),al=T.map(x=>[...new Set(x.ids.length===1?x.A.slice(1).map(a=>a.s).filter(a=>/[\u4e00-\u9fff]/.test(a)||/^[a-z .']{5,}$/.test(a)):[])].filter(a=>a!==x.t).slice(0,3)).filter(a=>a.length);
@@ -2023,7 +2025,7 @@ function sumbar(L,f){
 
 /* ───────── 單一條件的題目清單（從統計、頁碼、同考點等地方點進來） ───────── */
 function listTitle(f){
-  if(f.set)return inSet(f.set)?.n??'校正對照的題目';if(f.sim){if(XK[f.sim])return XK[f.sim][1];const kp=f.sim[0]==='K'&&kpOf(f.sim.slice(1)),r=RX.find(r=>r.k===f.sim&&r.p)||BY[f.sim];return kp?.[0]||r?.p||'同一個考點的題目'}
+  if(f.set)return inSet(f.set)?.n??'校正對照的題目';if(f.sim){if(XK[f.sim])return XK[f.sim][1];const kp=f.sim[0]==='K'&&kpOf(f.sim.slice(1)),r=RX.find(r=>r.k===f.sim&&r.p)||BY[f.sim];return kp?.[0]||KG.tt[f.sim]||r?.p||'同一個考點的題目'}
   if(f.ids&&!f.ids.includes(' ')){const r=BY[f.ids];return r?`${exName(r.e)}${SN[r.s][1]}第 ${r.n} 題`:'題目'}
   const a=[f.dis&&uname(f.dis),f.topic&&(f.wide==='o'?`其他科考卷中屬於「${tName(f.topic)}」`:tName(f.topic)),f.fc&&[...f.fc].map(k=>FN[k]).join('、'),f.kw&&`「${f.kw}」`,f.sub&&!f.topic&&SN[f.sub][1],f.y&&f.y+' 年',f.exam&&exName(f.exam)].filter(Boolean);return pg.st.t||a.join('，')||'題目';
 }

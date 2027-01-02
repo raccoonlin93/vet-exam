@@ -324,10 +324,13 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 .book+.note,.scroll+.note{margin-top:8px}
 .kns{border-top:1px solid var(--line)}.kns>.kn{border-bottom:1px solid var(--line)}
 .kn1{display:flex;align-items:baseline;gap:4px 18px;padding:9px 2px}.kn1[data-a]{cursor:pointer}.kt{flex:1}.kt p{line-height:1.65}.kt b{font-weight:600}.kt small{display:block;margin-top:1px;color:var(--mute)}
-.kq{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:26px;font-size:12.5px;color:var(--mute2);white-space:nowrap;font-variant-numeric:tabular-nums}.kq em{display:inline-flex;align-items:center;gap:5px}.kq .i{width:16px;height:16px;margin-left:-3px;color:var(--mute);transition:transform .15s}.kq[aria-expanded=true] .i{transform:rotate(180deg)}
+.kq{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:26px;font-size:12.5px;color:var(--mute2);white-space:nowrap;font-variant-numeric:tabular-nums}.kq em{display:inline-flex;align-items:center;gap:5px}
+/* 次數：場次、題數各佔固定寬度的一欄，數字上下對齊，題數多寡不會推動左邊的文字。另外要說明的（近幾年、同一場跨科）寫在下面一行 */
+.kct{display:grid;grid-template-columns:repeat(2,minmax(2.9em,auto));justify-content:end;gap:0 6px;font-weight:400;font-size:12.5px;color:var(--mute2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.kct b{font-weight:600;color:var(--pri-ink)}.kct>:first-child:not(b),.kct small{grid-column:1/-1}.kct small{font-size:12px;color:var(--mute)}
+.kq .i{width:16px;height:16px;margin-left:-3px;color:var(--mute);transition:transform .15s}.kq[aria-expanded=true] .i{transform:rotate(180deg)}
 @media(hover:hover){.kn1[data-a]:hover{background:var(--sunk)}}
 /* 同一個主題的考點：小標題加縮排的小圓點，組內不畫線，整組結束才畫一條 */
-.kgh{padding:15px 2px 1px}.kgh:first-child{padding-top:10px}.kgh h4{font-size:15px;line-height:1.6;color:var(--pri-ink)}
+.kgh{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:15px 2px 1px}.kgh:first-child{padding-top:10px}.kgh h4{font-size:15px;font-weight:700;line-height:1.6;color:var(--pri-ink)}.kch{display:inline-block}.kgh small{display:inline-flex;flex-wrap:wrap;gap:0 10px;font-size:12.5px;color:var(--mute)}
 .kns>.kgi{border-bottom:0}.kns>.kge{padding-bottom:7px;border-bottom:1px solid var(--line)}
 .kgi>.kn1{padding:4px 2px 4px 16px}.kgi .kt{position:relative}.kgi>.kn1>.kt::before{content:"";position:absolute;left:-12px;top:.74em;width:4px;height:4px;border-radius:50%;background:var(--rule)}.kgi>.kn2{margin-left:16px}
 .kn2{margin:2px 0 14px;padding:2px 0 2px 14px;border-left:2.5px solid var(--sec)}.knc{padding-bottom:9px;border-bottom:1.5px solid var(--rule2)}.knc .ks1{margin:4px 0 7px;line-height:1.6}.knc .kxh3{margin:0}.kn3 .an{margin-left:auto}.lh+.qw>.knc{margin-top:9px}.ks2{margin:8px 0 2px}.ks2>b{font-size:13px;font-weight:600;color:var(--mute2)}.ks2>ul{margin-top:2px}.kn3{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
@@ -372,8 +375,9 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 :is(small,.ul b,.nts b)>.df{display:inline-block;margin-left:7px;white-space:nowrap}.kxq1>.df{margin-left:-6px;font-size:12px}
 .lt{flex:none;padding:0 5px;border-radius:3px;background:var(--sunk);color:var(--mute2);font-size:.95em;line-height:1.55}
 .la{display:inline-flex}.la .i{width:14px;height:14px;stroke-width:2.2}.la.k{color:var(--sec-ink)}.la.w{color:var(--co-ink)}
-.qb{display:flex;flex:none;align-items:center;margin-left:auto;margin-right:-7px}:is(.qb,.qc) .ib{position:relative;width:31px;height:26px;margin-block:-4px}:is(.qb,.qc) .ib .i{width:17px;height:17px}:is(.qb,.qc) .ib::after{content:"";position:absolute;inset:-8px 0}.rp{padding:0 3px;color:var(--pri-ink);font-size:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px;white-space:nowrap}@media(hover:hover){.rp:hover{text-decoration-color:currentColor}}
+.qb{display:flex;flex:none;align-items:center;margin-left:auto;margin-right:-7px}:is(.qb,.qc,.qc2) .ib{position:relative;width:31px;height:26px;margin-block:-4px}:is(.qb,.qc,.qc2) .ib .i{width:17px;height:17px}:is(.qb,.qc,.qc2) .ib::after{content:"";position:absolute;inset:-8px 0}.rp{padding:0 3px;color:var(--mute2);font-size:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px;white-space:nowrap}@media(hover:hover){.rp:hover{text-decoration-color:currentColor}}
 .qb .kxqa{margin:-3px 4px -3px 0}.kbb{display:inline-flex;align-items:center;gap:1px;padding-right:3px}.kbb .i{width:13px;height:13px}
+.rp small{font-size:1em;color:var(--mute)}.qc2,.qa.ax{display:none}.qc2 .rp{font-size:max(12.5px,var(--fm))}
 .xp{display:none}
 @media(max-width:720px){.qh{column-gap:5px}.qhl{column-gap:5px}.qc{margin-left:0}.rp{padding:0 1px}.nt i{display:none}}
 .qs{margin-top:calc(4px*var(--d));font-size:var(--fz);font-weight:500;line-height:1.45;white-space:pre-line}
@@ -400,13 +404,14 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 /* 題目列：寬的時候用完整文字，題目區窄的時候難易度縮成一個字、答案按鈕換成眼睛。看的是內容區（#view，題目區加左右留白 32px）實際的寬度，不是裝置。
    不另外把 .ql 設成容器：Safari 整份換掉容器的內容時會動到捲動位置 */
 .kxey .i{display:none;width:17px;height:17px}
+/* 放不下次要入口時（同考點、筆記、Claude 解析），標頭那一份收掉，改看選項下方的 .qc2 */
+@container main (max-width:640px){.qc{display:none}.qc2{display:inline-flex;align-items:center;gap:0 8px}.qa.ax{display:flex}}
 @container main (max-width:492px){
   .nt i{display:none}.qid{gap:4px}
   .kxey{display:inline-grid;place-items:center;width:32px;min-height:25px;padding:0}.kxey>span{display:none}.kxey[aria-pressed=false] .e1,.kxey[aria-pressed=true] .e0{display:block}
-  .qh .kxqa.kxey::after{inset:-10.5px -2px -10.5px -5px}
 }
 /* 完整考次放不下時（很窄，或練習作答、大字級），有難易度的題目改看短名，才能和四個操作排在同一列 */
-@container main (max-width:400px){.qid:has(.df) .xl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.qid:has(.df) .xs{display:inline}}
+@container main (max-width:412px){.qid:has(.df) .xl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.qid:has(.df) .xs{display:inline}}
 @container main (max-width:432px){:is(.m-prac,[data-fs="2"],[data-fs="3"]) .qid:has(.df) .xl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}:is(.m-prac,[data-fs="2"],[data-fs="3"]) .qid:has(.df) .xs{display:inline}}
 /* 只看題幹 */
 .m-stem .q{--px:calc(9px*var(--d))}.m-stem .q:not(.x) .im{--mh:72px}.m-stem .qh{position:relative;padding-right:24px}.m-stem .xp{position:absolute;top:-3px;right:-7px;display:grid;place-items:center;width:28px;height:24px;color:var(--mute)}.m-stem .xp .i{width:16px;height:16px;transition:transform .15s}.m-stem .x .xp .i{transform:rotate(180deg)}.m-stem .x .qb{margin-right:0}
@@ -478,7 +483,7 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 .kxh1{margin-top:5px;font-size:12.5px;font-weight:600;color:var(--hi-ink)}.kxh2{font-weight:500}.kxh2 small{margin-right:7px;font-size:12.5px;font-weight:400;color:var(--mute2)}
 .kxh3{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin-top:5px;font-size:12.5px;color:var(--mute2)}.kxh4{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-top:5px;font-size:12.5px}.kxh4 .kxqa{margin-left:0}
 .kxpg{display:inline-flex;align-items:center;gap:4px;min-height:21px;padding:0 4px;border:1px solid var(--line2);border-radius:3px;background:var(--bg);color:var(--ink);font-size:12px;line-height:19px;white-space:nowrap}.kxpg small{color:var(--mute);font-size:11.5px}.kxpg.dl{flex-wrap:wrap;max-width:100%;white-space:normal;word-break:keep-all;overflow-wrap:normal}.kxbp .kxpg{gap:7px;padding-inline:5px}
-@media(pointer:coarse){button.kxpg,.kxqa{position:relative}button.kxpg::after,.kxqa::after{content:"";position:absolute;inset:-5px -2px}.qh .kxqa::after{inset:-9px -2px}}
+@media(pointer:coarse){button.kxpg,.kxqa{position:relative}button.kxpg::after,.kxqa::after{content:"";position:absolute;inset:-5px -2px}}
 .kxm{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:5px;font-size:12px;line-height:19px;color:var(--mute2)}.kxm>span:first-child{margin-right:2px}.kxm .kxst{line-height:19px}
 /* 解析：由上到下是核心考點、主要頁碼、先備觀念、選項解析、易混淆、提醒，其餘收合 */
 .kxks small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
@@ -515,7 +520,7 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 .kxp .kxb{padding:5px 9px 6px;border:1px solid var(--line2);border-radius:var(--r1);background:var(--bg)}.kxp .kxb+.kxb{margin-top:5px;padding-top:5px;border-top:1px solid var(--line2)}
 .kxp .kxb .kxe{margin-top:3px;padding-left:0;list-style:none}.kxp .kxb .kxe li+li{margin-top:0}
 /* 相同知識點的歷屆題：考次是唯一的連結；題幹與選項只是文字；答案按了才出現 */
-.kxkp+.kxkp{margin-top:3px;padding-top:8px;border-top:2px solid var(--rule)}.kxkp>.kxks{font-size:13px;color:var(--mute2)}.kxkp>.kxks .kxml{display:inline-block;margin-right:7px}
+.kxkp+.kxkp{margin-top:3px;padding-top:8px;border-top:2px solid var(--rule)}.kxkp>.kxks{padding-top:2px;font-size:13px;color:var(--mute2)}.kxkp>.kxks .kxml{display:inline-block;margin-right:7px}.kxq>.kxkr{padding:5px 0 0;border-bottom:0;font-size:12.5px;color:var(--mute)}.kxkr b{margin-right:7px;font-weight:600;color:var(--sec-ink)}.kxkr+li{padding-top:3px}
 .kxq>li{padding:8px 0 9px;border-bottom:2px solid var(--rule)}.kxq>li:first-child{padding-top:3px}.kxq>li:last-child{padding-bottom:4px;border-bottom:0}
 .kxq1{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-height:24px}.kxq1 .lk{font-size:12.5px;text-align:left}
 .kxqr{margin-left:auto;font-size:12.5px;color:var(--mute2);white-space:nowrap}.kxqr b{font-weight:700;color:var(--sec-ink)}
@@ -617,3 +622,25 @@ section>h2{margin:24px 0 6px}section:first-child>h2{margin-top:14px}h2 span{marg
 .mxr1{display:inline-flex;flex:none;align-items:center;gap:2px;padding:0 5px 0 3px;border-radius:3px;font-size:.95em;font-weight:500;line-height:1.55;white-space:nowrap}.mxr1 .i{width:13px;height:13px;stroke-width:2.4}.mxr1.k{background:var(--sec-tint);color:var(--sec-ink)}.mxr1.b{background:var(--co-tint);color:var(--co-ink)}.mxr1.n{background:var(--sunk);color:var(--mute2)}.mxr1.g{background:var(--hi);color:var(--hi-ink)}.mxr1.u{background:var(--warm-tint);color:var(--warm-ink)}
 .mxln{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;margin-top:7px;font-size:13.5px;color:var(--mute2)}.mxln .i{width:14px;height:14px}.mxln b{color:var(--ink)}.mxln>span:last-child{margin-left:6px;font-weight:500;color:var(--pri-ink)}
 .mxhs{width:100%;margin-top:12px;font-size:14.5px}.mxhs :is(th,td){padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}.mxhs :is(th,td):first-child{padding-left:2px}.mxhs thead th{border-bottom:1.5px solid var(--rule2);font-size:12.5px;font-weight:500;color:var(--mute2)}.mxhs tbody th{font-weight:500}.mxhs .btn{white-space:nowrap}.mxhs td small{display:block;font-size:12px;line-height:1.4;color:var(--mute);white-space:nowrap}.mxhs :is(th,td):last-child{width:1%;padding-right:0;text-align:right}@media(max-width:720px){.mxhs{font-size:13.5px}.mxhs thead i{display:none}.mxhs .btn{min-height:40px}}
+/* ───── 手指操作的點按範圍 ─────
+   目標是 44×44。做法是替按鈕留出真正的空間，看起來的大小不變：標頭借用這一題自己的上留白，選項下方那一列借用下留白，
+   按鈕之間用間隔分開。往外擴的範圍（::after）只能用到自己留的空間，不可以蓋到相鄰的按鈕、題幹、選項或上下題。
+   瀏覽時的選項維持緊湊，不在這裡放大 */
+@media(pointer:coarse){
+  .qh{margin-top:calc(-1*var(--px));margin-bottom:0}.qh+.qs{margin-top:0}
+  .qhl{align-items:flex-start;margin-top:13px}.qid,.lt,.la{min-height:18px}
+  .qb{height:44px;margin-right:-12px}:is(.qb,.qc,.qc2) .ib{width:44px;height:44px;margin:0}:is(.qb,.qc,.qc2) .ib::after{content:none}
+  .qb .kxqa{margin:0 2px}.qb .kxqa::after{inset:-11.5px -3px}
+  .qc{height:44px;margin-top:-13px}:is(.qc,.qa) :is(.rp,.lk){display:inline-flex;align-items:center;min-height:44px;padding:0 6px}:is(.qc,.qa) :is(.rp,.lk)::after{content:none}
+  .qa{gap:0 4px;margin:0 -6px}.qa .qsn{padding-left:6px}.qx:last-child .qz>.qa:last-child{margin-bottom:calc(-.75*var(--px))}.qa+:is(.kxsr,.kxh){margin-top:2px}.qc2{gap:0}
+  .m-stem .qh{padding-right:36px}.m-stem .xp{top:0;right:-12px;width:44px;height:44px}.m-stem .q:not(.x) .xp{height:31px}
+  .oi .zi{right:0;bottom:0;width:44px;height:44px;border:6px solid transparent;border-radius:13px;background-clip:padding-box}
+  .kn1{min-height:44px}.kn.kgi:not(.kf)>.kn1{padding-block:9.5px}.kn3{min-height:44px}.kn3 .an,.qt :is(.cbtn,.ib){position:relative}.kn3 .an::after,.qt :is(.cbtn,.ib)::after{content:"";position:absolute;inset:-6px 0}
+  .kxsr button,.rnav .btn,:is(.kn2,.kxpn) .btn.sm{min-height:44px}
+  .kxm{gap:0 6px;margin-top:0}button.kxpg{margin-block:11.5px}button.kxpg::after{inset:-12.5px -3px}
+  .kxfh{min-height:44px}.kxp>.kxz{display:grid;place-items:center;min-height:44px;padding-top:0}.kxz .kxqa::after{inset:-11.5px -12px}
+  .kxh4{align-items:center;min-height:44px;margin:0 0 -5px}.kxh.op .kxh4{margin-block:-5px}.kxh4 .kxqa::after{inset:-11.5px -3px}
+  .kxq1{min-height:44px}.kxq1 .lk{display:inline-flex;align-items:center;min-height:44px}.kxq1 .lk::after{content:none}.kxq1 .kxqa{margin-right:7px}.kxq1 .kxqa::after{inset:-11.5px -7px}
+  .pn>header .ib{width:44px;height:44px;margin:-8px -10px -6px 0}
+}
+@media(pointer:coarse){@container main (max-width:492px){.qh{column-gap:0}.qid{gap:3px}.qb{margin-right:-14px}.qb .kxey{margin:0 6px}.qb .kxey::after,.kxq1 .kxey::after{inset:-11.5px -7px}}}
